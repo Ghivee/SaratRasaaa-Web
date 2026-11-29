@@ -72,7 +72,8 @@ export default function HomeClient({
     if (dbStatus === "error") {
       toast.warning(
         "Sistem sedang dalam proses pemeliharaan atau optimalisasi. Beberapa data mungkin belum tersedia saat ini.", 
-        { duration: 8000 }
+        // Di bawah layar supaya tidak menutupi menu.
+        { duration: 8000, position: "bottom-center" }
       );
     }
   }, [dbStatus]);
