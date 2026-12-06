@@ -41,7 +41,7 @@ export function FAQ() {
       <div className="wrap grid gap-10 py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">
-          <h2 id="faq-judul" className="t-h2 max-w-[11ch] text-balance text-ink">
+          <h2 id="faq-judul" className="t-h2 max-w-[14ch] text-balance text-ink">
             Sebelum kamu mendaftar
           </h2>
           <p className="mt-5 text-[1.0625rem] text-ink-soft">
