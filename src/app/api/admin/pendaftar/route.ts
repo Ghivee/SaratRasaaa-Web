@@ -5,11 +5,11 @@ import { verifyAdminToken, acquireLock } from "@/lib/security";
 /**
  * Admin pendaftar management.
  *
- * GET  /api/admin/pendaftar           — list all pendaftar (optionally filtered by ?idEvent= or ?status=)
- * POST /api/admin/pendaftar           — verify or reject a pendaftar
+ * GET  /api/admin/pendaftar          , list all pendaftar (optionally filtered by ?idEvent= or ?status=)
+ * POST /api/admin/pendaftar          , verify or reject a pendaftar
  *   body: { kodeReferensi, action: "verify" | "reject" }
  *
- * All routes require X-Admin-Token header (security fix #2 — never hardcoded).
+ * All routes require X-Admin-Token header (security fix #2, never hardcoded).
  */
 export async function GET(req: NextRequest) {
   const tokenOk = verifyAdminToken(req.headers.get("x-admin-token"));
@@ -107,10 +107,13 @@ export async function POST(req: NextRequest) {
               catatanAdmin: catatan?.trim() ? catatan.trim().slice(0, 500) : null,
             };
 
-      await db.pendaftar.update({
-        where: { kodeReferensi },
+      const res = await db.pendaftar.updateMany({
+        where: { kodeReferensi, status: "pending_payment" },
         data: updateData,
       });
+      if (res.count === 0) {
+        return NextResponse.json({ error: "Status sudah berubah. Muat ulang data." }, { status: 409 });
+      }
 
       return NextResponse.json({
         ok: true,

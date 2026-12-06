@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Navbar } from "@/components/saratrasa/Navbar";
 import { Hero } from "@/components/saratrasa/Hero";
@@ -12,21 +11,16 @@ import { DaftarWizard } from "@/components/saratrasa/DaftarWizard";
 import { CekStatus } from "@/components/saratrasa/CekStatus";
 import { AdminPanel } from "@/components/saratrasa/AdminPanel";
 import { Footer } from "@/components/saratrasa/Footer";
-import { CountdownTimer } from "@/components/saratrasa/CountdownTimer";
-import { StatsDashboard } from "@/components/saratrasa/StatsDashboard";
-import { LeaderboardSection } from "@/components/saratrasa/LeaderboardSection";
 import { HowItWorks } from "@/components/saratrasa/HowItWorks";
 import { TestimonialSection } from "@/components/saratrasa/TestimonialSection";
 import { FAQ } from "@/components/saratrasa/FAQ";
-import { UpcomingEvents } from "@/components/saratrasa/UpcomingEvents";
-import { TimelineSection } from "@/components/saratrasa/TimelineSection";
+import { AgendaSection } from "@/components/saratrasa/AgendaSection";
 import { GalleryView } from "@/components/saratrasa/GalleryView";
 import { ScrollToTop } from "@/components/saratrasa/ScrollToTop";
-import { SectionDivider } from "@/components/saratrasa/SectionDivider";
-import type { ActiveEventSummary, HistoryEvent, View, GalleryItem } from "@/components/saratrasa/types";
+import type { ActiveEventSummary, HistoryEvent, View, GalleryItem, Testimoni } from "@/components/saratrasa/types";
 
 /**
- * HomeClient — the actual Saratrasaa app.
+ * HomeClient, the actual Saratrasaa app.
  *
  * - Reads `?admin=<secret>` and `?kode=<ref>` from the URL via `useSearchParams`
  *   (Suspense-wrapped by the parent server page).
@@ -50,7 +44,7 @@ export default function HomeClient({
     adminSecret ? null : false,
   );
 
-  // Verify the admin URL secret server-side (layer 1 — obscurity).
+  // Verify the admin URL secret server-side (layer 1, obscurity).
   // Layer 2 (the typed admin token) is enforced inside AdminPanel + every
   // /api/admin/* route via the X-Admin-Token header.
   useEffect(() => {
@@ -67,16 +61,6 @@ export default function HomeClient({
       cancelled = true;
     };
   }, [adminSecret]);
-
-  useEffect(() => {
-    if (dbStatus === "error") {
-      toast.warning(
-        "Sistem sedang dalam proses pemeliharaan atau optimalisasi. Beberapa data mungkin belum tersedia saat ini.", 
-        // Di bawah layar supaya tidak menutupi menu.
-        { duration: 8000, position: "bottom-center" }
-      );
-    }
-  }, [dbStatus]);
 
   if (adminSecret && adminUrlOk === null) {
     return (
@@ -99,14 +83,14 @@ export default function HomeClient({
     );
   }
 
-  return <PublicApp initialKode={initialKode} initialActiveEvent={initialActiveEvent} initialTestimonis={initialTestimonis} />;
+  return <PublicApp initialKode={initialKode} initialActiveEvent={initialActiveEvent} initialTestimonis={initialTestimonis} dbDown={dbStatus === "error"} />;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Public app — Beranda / Daftar / Cek Status                                  */
+/* Public app, Beranda / Daftar / Cek Status                                  */
 /* -------------------------------------------------------------------------- */
 
-function PublicApp({ initialKode, initialActiveEvent, initialTestimonis }: { initialKode?: string; initialActiveEvent: ActiveEventSummary | null; initialTestimonis: any[] }) {
+function PublicApp({ initialKode, initialActiveEvent, initialTestimonis, dbDown }: { initialKode?: string; initialActiveEvent: ActiveEventSummary | null; initialTestimonis: Testimoni[]; dbDown?: boolean }) {
   const [view, setView] = useState<View>(() => {
     if (initialKode) return "cek-status";
     return "beranda";
@@ -153,7 +137,7 @@ function PublicApp({ initialKode, initialActiveEvent, initialTestimonis }: { ini
   const [historyLoading, setHistoryLoading] = useState(true);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [galleryLoading, setGalleryLoading] = useState(true);
-  // Respect prefers-reduced-motion — when set, skip the page transition
+  // Respect prefers-reduced-motion, when set, skip the page transition
   // entirely (no AnimatePresence, no motion.div) so the view swap is
   // instant and doesn't trigger any motion-induced discomfort.
   const reduceMotion = useReducedMotion();
@@ -255,36 +239,15 @@ function PublicApp({ initialKode, initialActiveEvent, initialTestimonis }: { ini
         <>
           <Hero
             activeEvent={activeLoading ? null : activeEvent}
+            loading={activeLoading && !activeEvent}
             onDaftar={() => handleViewChange("daftar")}
+            onCekStatus={() => handleViewChange("cek-status")}
           />
-          {/* Countdown timer for the active event — creates urgency */}
-          {!activeLoading && activeEvent && (
-            <section className="container mx-auto px-4 py-8 md:py-12">
-              <div className="mx-auto max-w-2xl">
-                <CountdownTimer
-                  targetDate={activeEvent.tanggal}
-                  label={`Menuju ${activeEvent.judul}`}
-                />
-              </div>
-            </section>
-          )}
-
-          {/* How it works — 3-step guide */}
           <HowItWorks />
-          <SectionDivider variant="dots" />
+          <AgendaSection activeEvent={activeEvent} onDaftar={() => handleViewChange("daftar")} />
           <TestimonialSection testimonis={initialTestimonis} />
-          <SectionDivider variant="dots" />
-          <ProfilSection />
-          <SectionDivider variant="wave" />
           <HistorySection events={historyEvents} loading={historyLoading} />
-          <SectionDivider variant="wave" />
-          {/* Unified timeline — past + current + upcoming on one rail */}
-          <TimelineSection />
-          <SectionDivider variant="wave" />
-          {/* Upcoming events — preview of what's next */}
-          <UpcomingEvents />
-          <SectionDivider variant="dots" />
-          {/* FAQ — reduces support questions */}
+          <ProfilSection />
           <FAQ />
         </>
       )}
@@ -313,9 +276,17 @@ function PublicApp({ initialKode, initialActiveEvent, initialTestimonis }: { ini
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
+        Lompat ke konten
+      </a>
       {memoNavbar}
+      {dbDown && (
+        <div role="status" className="border-b border-[#E9C58A] bg-[#FFF3DC] px-5 py-3 text-center text-sm text-[#5C3B00]">
+          Data kegiatan sedang tidak bisa dimuat karena server database sedang dipulihkan. Coba muat ulang halaman beberapa menit lagi.
+        </div>
+      )}
 
-      <main className="flex-1 w-full flex flex-col overflow-x-hidden">
+      <main id="konten" className="flex-1 w-full flex flex-col overflow-x-clip">
         {reduceMotion ? (
           // Reduced-motion branch: render the view content directly, no
           // AnimatePresence, no motion.div. The view still swaps instantly
@@ -344,7 +315,7 @@ function PublicApp({ initialKode, initialActiveEvent, initialTestimonis }: { ini
 
       <Footer onNavigate={handleViewChange} />
 
-      {/* Floating scroll-to-top button — self-managing, renders on all public views */}
+      {/* Floating scroll-to-top button, self-managing, renders on all public views */}
       <ScrollToTop />
     </div>
   );

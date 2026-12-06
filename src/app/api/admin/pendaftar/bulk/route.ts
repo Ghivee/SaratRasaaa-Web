@@ -13,7 +13,7 @@ import { rateLimit } from "@/lib/rate-limit";
  * pattern as the single-action route) and skips any kode whose current status
  * is not `pending_payment` (returns them in the `failed` array with a reason).
  *
- * Requires X-Admin-Token header (security fix #2 — never hardcoded in bundle).
+ * Requires X-Admin-Token header (security fix #2, never hardcoded in bundle).
  * Rate limited to 20 bulk actions / minute / IP to prevent abuse.
  */
 const MAX_BULK = 100; // cap per request to avoid runaway loops
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Token admin tidak valid." }, { status: 401 });
   }
 
-  // Light rate limit — bulk ops touch many rows at once, so we cap burst rate.
+  // Light rate limit, bulk ops touch many rows at once, so we cap burst rate.
   const ip = getClientIp(req) || "unknown";
   const rl = rateLimit(`admin-bulk:${ip}`, 20, 60_000);
   if (!rl.allowed) {
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Normalize + dedupe kode list — coerce to string + uppercase + trim.
+    // Normalize + dedupe kode list, coerce to string + uppercase + trim.
     const seen = new Set<string>();
     const normalizedKodes: string[] = [];
     for (const raw of kodes) {
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
 
     // Process each kode in turn. We acquire a per-kode mutex (same as the
     // single-action route) so we don't race with the webhook auto-verifier.
-    // This is sequential by design — bulk ops aren't on a hot path, and the
+    // This is sequential by design, bulk ops aren't on a hot path, and the
     // lock helper serializes on the same key anyway.
     for (const kode of normalizedKodes) {
       const release = await acquireLock(`pendaftar:${kode}`);
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
         }
 
         if (existing.status !== "pending_payment") {
-          // Skip — caller can surface a warning for these.
+          // Skip, caller can surface a warning for these.
           failed.push(kode);
           continue;
         }
@@ -119,31 +119,18 @@ export async function POST(req: NextRequest) {
         const updateData =
           action === "verify"
             ? { status: "verified", verifiedAt: new Date() }
-            : {
-                status: "rejected",
-                catatanAdmin: trimmedCatatan,
-              };
+            : { status: "rejected", catatanAdmin: trimmedCatatan };
 
-        await db.pendaftar.update({
-          where: { kodeReferensi: kode },
+        // Update bersyarat: kalau webhook lebih dulu memverifikasi, baris ini dilewati.
+        // Pemasukan tiket dihitung otomatis dari pendaftar terverifikasi di
+        // /api/admin/keuangan, jadi tidak perlu baris Keuangan terpisah.
+        const res = await db.pendaftar.updateMany({
+          where: { kodeReferensi: kode, status: "pending_payment" },
           data: updateData,
         });
-
-        if (action === "verify") {
-          try {
-            await db.keuangan.create({
-              data: {
-                tipe: "IN",
-                nominal: existing.totalBayar,
-                kategori: "Tiket",
-                keterangan: `Pembayaran Tiket: ${existing.kodeReferensi}`,
-                idEvent: existing.idEvent,
-                tanggal: new Date().toISOString(),
-              }
-            });
-          } catch (e) {
-            console.error("[bulk] failed to record keuangan", e);
-          }
+        if (res.count === 0) {
+          failed.push(kode);
+          continue;
         }
 
         updated += 1;

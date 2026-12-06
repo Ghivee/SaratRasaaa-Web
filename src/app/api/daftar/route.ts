@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { acquireLock, getClientIp } from "@/lib/security";
+import { getClientIp, withDbLock } from "@/lib/security";
+import { normalizeWa, verifyWaToken } from "@/lib/otp";
 import { generateKodeReferensi } from "@/lib/saratrasa";
 import { rateLimit } from "@/lib/rate-limit";
 import { createPayment } from "@/lib/yobasepay";
@@ -28,7 +29,7 @@ import { createPayment } from "@/lib/yobasepay";
  *                 jumlahOrang, eventJudul, eventTanggal, eventLokasi, linkGrupWa }
  * Response 400: validation error
  * Response 404: event not found / not active
- * Response 409: kuota penuh — `{ error: "Kuota tidak mencukupi. Sisa slot: <sisa>." }`
+ * Response 409: kuota penuh, `{ error: "Kuota tidak mencukupi. Sisa slot: <sisa>." }`
  * Response 500: unexpected server error
  */
 
@@ -66,9 +67,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { idEvent, peserta: pesertaRaw } = body as {
+    const { idEvent, peserta: pesertaRaw, otpToken } = body as {
       idEvent?: unknown;
       peserta?: unknown;
+      otpToken?: unknown;
     };
 
     if (typeof idEvent !== "string" || !idEvent.trim()) {
@@ -139,97 +141,94 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Batas panjang supaya input raksasa tidak masuk database.
+    for (const p of pesertaList) {
+      for (const k of ["namaLengkap", "namaPanggilan", "alamat", "instagram"] as const) {
+        const v = p[k];
+        if (typeof v === "string" && v.length > 200) {
+          return NextResponse.json({ error: "Isian terlalu panjang (maks. 200 karakter)." }, { status: 400 });
+        }
+      }
+    }
+
+    // Nomor kontak utama wajib sudah lolos OTP (token dari /api/otp/verify).
+    const primaryCanon = normalizeWa(String(pesertaList[0].nomorWa));
+    if (!primaryCanon || !verifyWaToken(primaryCanon, otpToken)) {
+      return NextResponse.json(
+        { error: "Nomor WhatsApp utama belum terverifikasi. Ulangi verifikasi OTP." },
+        { status: 401 },
+      );
+    }
+
     const idEventTrim = idEvent.trim();
 
-    // --- Critical section: hold the per-event lock for the whole flow. ---
-    const release = await acquireLock(`event:${idEventTrim}`);
-    try {
-      const event = await db.event.findUnique({
-        where: { id: idEventTrim },
-      });
+    // --- Bagian kritis: advisory lock Postgres per event (berlaku lintas
+    // instance serverless), sehingga cek kuota + insert tidak bisa balapan.
+    type Out = { status: number; json: Record<string, unknown> };
+    const out: Out = await withDbLock(`event:${idEventTrim}`, async (tx): Promise<Out> => {
+      const event = await tx.event.findUnique({ where: { id: idEventTrim } });
       if (!event || event.status !== "active") {
-        return NextResponse.json(
-          {
-            error:
-              "Event tidak ditemukan atau pendaftaran telah ditutup.",
-          },
-          { status: 404 },
-        );
+        return { status: 404, json: { error: "Event tidak ditemukan atau pendaftaran telah ditutup." } };
       }
 
-      const agg = await db.pendaftar.aggregate({
+      const agg = await tx.pendaftar.aggregate({
         _sum: { jumlahOrang: true },
-        where: {
-          idEvent: event.id,
-          status: { in: ["pending_payment", "verified"] },
-        },
+        where: { idEvent: event.id, status: { in: ["pending_payment", "verified"] } },
       });
       const terpakai = agg._sum.jumlahOrang ?? 0;
       const sisa = Math.max(0, event.kuotaMax - terpakai);
-
       if (terpakai + jml > event.kuotaMax) {
-        return NextResponse.json(
-          { error: `Kuota tidak mencukupi. Sisa slot: ${sisa}.` },
-          { status: 409 },
-        );
+        return { status: 409, json: { error: `Kuota tidak mencukupi. Sisa slot: ${sisa}.` } };
       }
 
-      const kodeReferensi = await generateKodeReferensi();
+      const kodeReferensi = await generateKodeReferensi(tx);
       const totalBayar = jml * event.harga;
 
-      // Panggil YoBasePay createpayment
       const ybResult = await createPayment(totalBayar);
       if (!ybResult.success) {
-        return NextResponse.json(
-          { error: `Gagal membuat transaksi pembayaran: ${ybResult.error}` },
-          { status: 502 },
-        );
+        console.error("[api/daftar] YoBasePay", ybResult.error);
+        return { status: 502, json: { error: "Gagal membuat QRIS pembayaran. Coba lagi sebentar lagi." } };
       }
 
       const actualTotalBayar = ybResult.amount ?? totalBayar;
       const kodeUnik = actualTotalBayar - totalBayar;
-
-      // Use first peserta's data for the Pendaftar record (backward compat)
       const firstPeserta = pesertaList[0];
-      const primaryNama = (firstPeserta.namaLengkap as string).trim();
-      const primaryWa = (firstPeserta.nomorWa as string).trim();
 
-      // Create Pendaftar + all Peserta records in a transaction
-      await db.$transaction([
-        db.pendaftar.create({
-          data: {
-            kodeReferensi,
-            idEvent: event.id,
-            nama: primaryNama,
-            kontak: primaryWa,
-            jumlahOrang: jml,
-            hargaDasar: totalBayar,
-            kodeUnik: kodeUnik,
-            totalBayar: actualTotalBayar,
-            trxId: ybResult.trxId ?? null,
-            qrImageUrl: ybResult.qrImageUrl ?? null,
-            status: "pending_payment",
-          },
-        }),
-        // Create Peserta records
-        db.peserta.createMany({
-          data: pesertaList.map((p, idx) => ({
-            kodeReferensi,
-            urutan: idx + 1,
-            namaLengkap: (p.namaLengkap as string).trim(),
-            namaPanggilan: (p.namaPanggilan as string).trim(),
-            umur: p.umur as number,
-            alamat: (p.alamat as string).trim(),
-            instagram: (p.instagram as string).trim().replace(/^@/, ""),
-            nomorWa: (p.nomorWa as string).trim(),
-          })),
-        }),
-      ]);
+      await tx.pendaftar.create({
+        data: {
+          kodeReferensi,
+          idEvent: event.id,
+          nama: (firstPeserta.namaLengkap as string).trim(),
+          kontak: (firstPeserta.nomorWa as string).trim(),
+          jumlahOrang: jml,
+          hargaDasar: totalBayar,
+          kodeUnik,
+          totalBayar: actualTotalBayar,
+          trxId: ybResult.trxId ?? null,
+          qrImageUrl: ybResult.qrImageUrl ?? null,
+          status: "pending_payment",
+        },
+      });
+      await tx.peserta.createMany({
+        data: pesertaList.map((p, idx) => ({
+          kodeReferensi,
+          urutan: idx + 1,
+          namaLengkap: (p.namaLengkap as string).trim(),
+          namaPanggilan: (p.namaPanggilan as string).trim(),
+          umur: p.umur as number,
+          alamat: (p.alamat as string).trim(),
+          instagram: (p.instagram as string).trim().replace(/^@/, ""),
+          nomorWa: (p.nomorWa as string).trim(),
+        })),
+      });
 
-      return NextResponse.json(
-        {
+      return {
+        status: 201,
+        json: {
           kodeReferensi,
           totalBayar: actualTotalBayar,
+          hargaDasar: totalBayar,
+          kodeUnik,
           jumlahOrang: jml,
           eventJudul: event.judul,
           eventTanggal: event.tanggal,
@@ -239,12 +238,10 @@ export async function POST(req: NextRequest) {
           qrImageUrl: ybResult.qrImageUrl ?? null,
           expiredAt: ybResult.expiredAt ?? null,
         },
-        { status: 201 },
-      );
-    } finally {
-      // ALWAYS release the lock, even on early returns / thrown errors.
-      release();
-    }
+      };
+    });
+
+    return NextResponse.json(out.json, { status: out.status });
   } catch (err) {
     console.error("[api/daftar]", err);
     return NextResponse.json(

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
  * GET /api/event/upcoming
  *
  * Returns all events with status="upcoming", ordered by tanggal ASC.
- * Used for the "Aksi Mendatang" section on the beranda — gives the
+ * Used for the "Aksi Mendatang" section on the beranda, gives the
  * community a preview of what's coming after the current active event.
  *
  * Public endpoint, no auth required.

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * VolunteerHistory — "Riwayat Relawan" lookup dialog (Task 9-A).
+ * VolunteerHistory, "Riwayat Relawan" lookup dialog (Task 9-A).
  *
  * Volunteers who joined multiple Saratrasaa events often want to see their
  * full registration history (not just the most recent one, which is what
@@ -20,7 +20,7 @@
  *      timeline (with a back button to return to the history list).
  *
  * IDOR safety:
- *   Same primitive as /api/cek-status — `validateStatusLookup` enforces that
+ *   Same primitive as /api/cek-status, `validateStatusLookup` enforces that
  *   BOTH kontak AND nama are provided (HP-only search is rejected server-side).
  *   Rate-limited to 10/min/IP (stricter than cek-status's 20/min).
  *
@@ -72,7 +72,7 @@ import { TicketCard } from "./TicketCard";
 import { ShimmerSkeleton, TicketSkeleton } from "./Skeleton";
 
 /* -------------------------------------------------------------------------- */
-/* Types — matches /api/volunteer-history response                            */
+/* Types, matches /api/volunteer-history response                            */
 /* -------------------------------------------------------------------------- */
 
 interface VolunteerProfile {
@@ -133,7 +133,7 @@ function parseLocalDate(iso: string): Date | null {
 /** Format YYYY-MM-DD → "15 Maret 2025" (no weekday, for compact contexts). */
 function formatTanggalShort(iso: string): string {
   const d = parseLocalDate(iso);
-  if (!d) return iso || "—";
+  if (!d) return iso || "-";
   return d.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -143,7 +143,7 @@ function formatTanggalShort(iso: string): string {
 
 /** Format YYYY-MM-DD → "Januari 2025" (for "member sejak" copy). */
 function formatMonthYearID(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = parseLocalDate(iso);
   if (!d) return iso;
   return d.toLocaleDateString("id-ID", {
@@ -181,10 +181,10 @@ function getInitials(nama: string): string {
   if (!trimmed) return "?";
   const parts = trimmed.split(/\s+/).filter(Boolean);
   if (parts.length === 1) {
-    // Single word — take first 2 chars (uppercase).
+    // Single word, take first 2 chars (uppercase).
     return parts[0].slice(0, 2).toUpperCase();
   }
-  // Multiple words — take first char of the first two words.
+  // Multiple words, take first char of the first two words.
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
@@ -275,7 +275,7 @@ export function VolunteerHistory({
     if (open) {
       setKontak(initialKontak ?? "");
       setNama("");
-      // Don't wipe data on open if it's already there — but DO reset view
+      // Don't wipe data on open if it's already there, but DO reset view
       // to "form" so the user sees the form first each time they reopen.
       setView("form");
       setSelectedKode(null);
@@ -397,7 +397,7 @@ export function VolunteerHistory({
           // TicketCard also needs ~max-w-2xl to lay out its 2-col stub.
         )}
       >
-        {/* Header — fixed at top, doesn't scroll */}
+        {/* Header, fixed at top, doesn't scroll */}
         <DialogHeader className="space-y-0 border-b border-border px-5 pb-4 pt-5 sm:px-6">
           <div className="flex items-center gap-2 pr-8">
             <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -412,7 +412,7 @@ export function VolunteerHistory({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Body — scrolls independently. AnimatePresence handles the view
+        {/* Body, scrolls independently. AnimatePresence handles the view
             transitions (form → history → ticket). Under prefers-reduced-motion
             we skip the motion wrappers entirely (the view swaps instantly). */}
         <div className="max-h-[calc(90vh-7rem)] overflow-y-auto scroll-soft px-5 py-5 sm:px-6">
@@ -482,7 +482,7 @@ export function VolunteerHistory({
 }
 
 /* -------------------------------------------------------------------------- */
-/* ViewContent — switches on the current view                                  */
+/* ViewContent, switches on the current view                                  */
 /* -------------------------------------------------------------------------- */
 
 interface ViewContentProps {
@@ -546,7 +546,7 @@ function ViewContent(props: ViewContentProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* FormView — the initial lookup form                                          */
+/* FormView, the initial lookup form                                          */
 /* -------------------------------------------------------------------------- */
 
 interface FormViewProps {
@@ -626,7 +626,7 @@ function FormView({
         </Button>
       </form>
 
-      {/* Error block (form-level — shown when fetch returns 400/404/429/500) */}
+      {/* Error block (form-level, shown when fetch returns 400/404/429/500) */}
       {error && !loading && (
         <div className="flex items-start gap-3 rounded-xl border border-rejected/20 bg-rejected/5 p-4">
           <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-rejected/10 text-rejected">
@@ -651,14 +651,14 @@ function FormView({
         </div>
       )}
 
-      {/* Loading skeleton — shown while the fetch is in flight */}
+      {/* Loading skeleton, shown while the fetch is in flight */}
       {loading && <HistorySkeleton />}
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* HistoryView — profile card + timeline                                       */
+/* HistoryView, profile card + timeline                                       */
 /* -------------------------------------------------------------------------- */
 
 interface HistoryViewProps {
@@ -684,11 +684,11 @@ function HistoryView({ data, onOpenTicket, onBack }: HistoryViewProps) {
       </button>
 
       {/* ---------- Profile card ---------- */}
-      <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-pink-soft/40 via-card to-card p-5 shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-paper-2 p-5 shadow-sm">
         {/* Decorative dots */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-primary/5 blur-2xl"
+          className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-primary/5 hidden"
         />
 
         <div className="relative flex items-start gap-4">
@@ -701,7 +701,7 @@ function HistoryView({ data, onOpenTicket, onBack }: HistoryViewProps) {
           </div>
 
           <div className="flex-1 space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-medium  text-muted-foreground">
               Halo,
             </p>
             <h2 className="font-display text-2xl font-bold leading-tight text-ink">
@@ -775,7 +775,7 @@ function HistoryView({ data, onOpenTicket, onBack }: HistoryViewProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* StatChip — single stat tile in the profile card                             */
+/* StatChip, single stat tile in the profile card                             */
 /* -------------------------------------------------------------------------- */
 
 interface StatChipProps {
@@ -803,7 +803,7 @@ function StatChip({ icon, label, value, tone }: StatChipProps) {
         >
           {icon}
         </span>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="text-[10px] font-medium  text-muted-foreground">
           {label}
         </span>
       </div>
@@ -813,7 +813,7 @@ function StatChip({ icon, label, value, tone }: StatChipProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* HistoryCard — single registration in the timeline                           */
+/* HistoryCard, single registration in the timeline                           */
 /* -------------------------------------------------------------------------- */
 
 interface HistoryCardProps {
@@ -840,7 +840,7 @@ function HistoryCard({ item, index, onOpenTicket }: HistoryCardProps) {
         aria-label={
           canOpenTicket
             ? `Lihat tiket untuk ${item.event.judul}`
-            : `Pendaftaran ${item.event.judul} — ${badge.label}`
+            : `Pendaftaran ${item.event.judul}, ${badge.label}`
         }
         className={cn(
           "group block w-full rounded-xl border bg-card p-3.5 text-left shadow-sm transition-all",
@@ -913,7 +913,7 @@ function HistoryCard({ item, index, onOpenTicket }: HistoryCardProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* TicketView — verified click-through renders the TicketCard in-place         */
+/* TicketView, verified click-through renders the TicketCard in-place         */
 /* -------------------------------------------------------------------------- */
 
 interface TicketViewProps {
@@ -992,7 +992,7 @@ function TicketView({
 }
 
 /* -------------------------------------------------------------------------- */
-/* HistorySkeleton — shimmer placeholder while the form is submitting          */
+/* HistorySkeleton, shimmer placeholder while the form is submitting          */
 /* -------------------------------------------------------------------------- */
 
 function HistorySkeleton() {

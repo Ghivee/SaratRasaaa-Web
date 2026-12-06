@@ -28,13 +28,13 @@ import { rateLimit } from "@/lib/rate-limit";
  *        stats: { total: 15, h1: 5, h3: 7, h7: 3 }
  *      }
  *
- * Requires X-Admin-Token header (security fix #2 — never hardcoded in bundle).
+ * Requires X-Admin-Token header (security fix #2, never hardcoded in bundle).
  * Rate limited to 30 req/min/IP (read-only, generous).
  *
  * Notes:
  *   - Only VERIFIED pendaftar are eligible for reminders. Pending/rejected
  *     pendaftar should not receive event-day reminders.
- *   - Only events with status "upcoming" or "active" are eligible — closed
+ *   - Only events with status "upcoming" or "active" are eligible, closed
  *     events are in the past and shouldn't trigger reminders.
  *   - daysUntil = ceil((eventTanggal - now) / day) so an event happening
  *     tomorrow (any time today → end of event day) shows as 1.
@@ -107,7 +107,7 @@ export async function GET(req: NextRequest) {
     const reminders: Reminder[] = [];
 
     for (const r of rows) {
-      // Skip closed events — they're in the past.
+      // Skip closed events, they're in the past.
       if (r.event.status === "closed") continue;
 
       // Parse the event date. We treat the date string as midnight UTC
@@ -154,7 +154,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Sort by soonest event first — admins want to triage H-1s first.
+    // Sort by soonest event first, admins want to triage H-1s first.
     reminders.sort((a, b) => {
       if (a.daysUntil !== b.daysUntil) return a.daysUntil - b.daysUntil;
       return a.eventJudul.localeCompare(b.eventJudul);

@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 /**
  * GET /api/event/timeline
  *
- * Public endpoint — returns a UNIFIED timeline of every Event in the
+ * Public endpoint, returns a UNIFIED timeline of every Event in the
  * database (closed + active + upcoming), sorted by tanggal ASC. Each item
  * carries the fields that make sense for its status so the frontend
  * TimelineSection can render past / current / future cards in one place.
@@ -85,7 +85,7 @@ export async function GET() {
     });
 
     // For active events we need committed-slot counts (pending + verified).
-    // Pull them in one aggregate pass per active event — typically 0 or 1.
+    // Pull them in one aggregate pass per active event, typically 0 or 1.
     const activeEvents = events.filter((e) => e.status === "active");
     const counts = await Promise.all(
       activeEvents.map((e) =>

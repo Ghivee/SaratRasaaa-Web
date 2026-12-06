@@ -1,49 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
 import { sendFonnteMessage } from "@/lib/fonnte";
+import { db } from "@/lib/db";
+import { issueOtp, lastOtpAgeMs, normalizeWa } from "@/lib/otp";
+import { getClientIp } from "@/lib/security";
+import { rateLimit } from "@/lib/rate-limit";
 
+const RESEND_COOLDOWN_MS = 60_000;
+
+/**
+ * POST /api/otp/send  { nomorWa }
+ * Kirim OTP 6 digit lewat WhatsApp. Dibatasi per IP dan per nomor supaya
+ * endpoint ini tidak bisa dipakai untuk membanjiri nomor orang lain
+ * (dan menghabiskan kuota Fonnte).
+ */
 export async function POST(req: NextRequest) {
   try {
-    const { nomorWa } = await req.json();
-
-    if (!nomorWa) {
-      return NextResponse.json({ error: "Nomor WA wajib diisi" }, { status: 400 });
-    }
-
-    // Generate 6 digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-    // Set expiry to 5 minutes from now
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-
-    // Save to database, clean up existing OTPs for this number
-    await db.$transaction([
-      db.otpVerification.deleteMany({
-        where: { nomorWa }
-      }),
-      db.otpVerification.create({
-        data: {
-          nomorWa,
-          otp,
-          expiresAt
-        }
-      })
-    ]);
-
-    // Send via Fonnte
-    const message = `Halo! 👋\n\nKode Verifikasi (OTP) Saratrasaa Anda adalah:\n*${otp}*\n\nKode ini berlaku selama 5 menit. Jangan bagikan kode ini kepada siapapun.`;
-    const success = await sendFonnteMessage(nomorWa, message);
-
-    if (!success) {
+    const ip = getClientIp(req) || "unknown";
+    const rl = rateLimit(`otp-send:${ip}`, 5, 10 * 60_000);
+    if (!rl.allowed) {
       return NextResponse.json(
-        { error: "Gagal mengirim pesan WhatsApp. Pastikan nomor valid atau coba lagi nanti." },
-        { status: 500 }
+        { error: "Terlalu banyak permintaan OTP dari perangkat ini. Coba lagi beberapa menit lagi." },
+        { status: 429, headers: { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) } },
       );
     }
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    const body = await req.json().catch(() => null);
+    const nomor = typeof body?.nomorWa === "string" ? normalizeWa(body.nomorWa) : null;
+    if (!nomor) {
+      return NextResponse.json(
+        { error: "Nomor WhatsApp tidak valid. Contoh: 081234567890." },
+        { status: 400 },
+      );
+    }
+
+    const age = await lastOtpAgeMs(nomor);
+    if (age !== null && age < RESEND_COOLDOWN_MS) {
+      const wait = Math.ceil((RESEND_COOLDOWN_MS - age) / 1000);
+      return NextResponse.json(
+        { error: `Tunggu ${wait} detik sebelum meminta kode baru.`, retryAfter: wait },
+        { status: 429, headers: { "Retry-After": String(wait) } },
+      );
+    }
+
+    const otp = await issueOtp(nomor);
+    const message = `Kode verifikasi SaratRasaaa kamu: *${otp}*\n\nBerlaku 5 menit. Jangan bagikan kode ini ke siapa pun, termasuk panitia.`;
+    const sent = await sendFonnteMessage(nomor, message);
+    if (!sent) {
+      // Kirim gagal: hapus kode supaya pengguna bisa langsung mencoba lagi.
+      await db.otpVerification.deleteMany({ where: { nomorWa: nomor } }).catch(() => {});
+      return NextResponse.json(
+        { error: "Pesan WhatsApp gagal terkirim. Pastikan nomor aktif di WhatsApp, lalu coba lagi." },
+        { status: 502 },
+      );
+    }
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[api/otp/send]", error);
-    return NextResponse.json({ error: "Terjadi kesalahan server" }, { status: 500 });
+    return NextResponse.json({ error: "Terjadi kesalahan server." }, { status: 500 });
   }
 }

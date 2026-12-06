@@ -4,7 +4,7 @@
 
 import { db } from "@/lib/db";
 
-const KODE_REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I,O,0,1 — avoid confusion
+const KODE_REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I,O,0,1, avoid confusion
 
 /** Random short string of given length from the safe alphabet. */
 export function randomCode(len: number): string {
@@ -21,13 +21,13 @@ export function randomCode(len: number): string {
  * Generate a unique `SRT-XXXXXX` kode_referensi.
  * Retries on collision (extremely unlikely with 30^6 ≈ 7e8 space).
  */
-export async function generateKodeReferensi(): Promise<string> {
+export async function generateKodeReferensi(client: Pick<typeof db, "pendaftar"> = db): Promise<string> {
   for (let attempt = 0; attempt < 10; attempt++) {
     const kode = `SRT-${randomCode(6)}`;
-    const exists = await db.pendaftar.findUnique({ where: { kodeReferensi: kode }, select: { kodeReferensi: true } });
+    const exists = await client.pendaftar.findUnique({ where: { kodeReferensi: kode }, select: { kodeReferensi: true } });
     if (!exists) return kode;
   }
-  // Fallback — append a longer suffix if all 10 attempts collide.
+  // Fallback, append a longer suffix if all 10 attempts collide.
   return `SRT-${randomCode(8)}`;
 }
 
@@ -47,7 +47,7 @@ export async function generateKodeUnik(idEvent: string): Promise<number> {
     });
     if (!clash) return candidate;
   }
-  // Extremely unlikely — fall back to a sequential scan for a free slot.
+  // Extremely unlikely, fall back to a sequential scan for a free slot.
   const used = new Set(
     (
       await db.pendaftar.findMany({

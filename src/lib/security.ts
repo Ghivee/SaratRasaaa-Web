@@ -2,17 +2,21 @@
  * Security utilities for Saratrasaa.
  *
  * Implements the 5 fixes requested in the brief review:
- *  1. Webhook signature validation (HMAC-SHA256) + optional IP allowlist — fixes webhook spoofing.
+ *  1. Webhook signature validation (HMAC-SHA256) + optional IP allowlist, fixes webhook spoofing.
  *  2. Admin token validated server-side, never hardcoded in frontend bundle.
- *  3. In-memory mutex per resource (surrogate for Apps Script LockService) — fixes race conditions.
- *  4. File upload validation (MIME type + size) — fixes unrestricted upload / DoS.
- *  5. cekStatus requires kode_referensi OR (kontak + nama depan) — fixes IDOR.
+ *  3. In-memory mutex per resource (surrogate for Apps Script LockService), fixes race conditions.
+ *  4. File upload validation (MIME type + size), fixes unrestricted upload / DoS.
+ *  5. cekStatus requires kode_referensi OR (kontak + nama depan), fixes IDOR.
  */
 
 import crypto from "crypto";
+import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 
 /* -------------------------------------------------------------------------- */
-/* 1. WEBHOOK SECURITY — HMAC-SHA256 signature + optional IP allowlist         */
+/* 1. WEBHOOK SECURITY, HMAC-SHA256 signature + optional IP allowlist         */
 /* -------------------------------------------------------------------------- */
 
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || "";
@@ -41,7 +45,7 @@ export function verifyWebhookSignature(rawBody: Buffer, signatureHeader: string 
   // Strip optional "sha256=" prefix (some providers send it).
   const normalized = received.startsWith("sha256=") ? received.slice(7) : received;
 
-  if (normalized.length !== expected.length) return false;
+  if (normalized.length !== expected.length || !/^[0-9a-fA-F]+$/.test(normalized)) return false;
   return crypto.timingSafeEqual(Buffer.from(normalized, "hex"), Buffer.from(expected, "hex"));
 }
 
@@ -56,8 +60,8 @@ export function isWebhookIpAllowed(remoteIp: string | null): boolean {
   const allow = WEBHOOK_IP_ALLOWLIST_RAW.split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  // Also allow loopback for local testing.
-  if (remoteIp === "127.0.0.1" || remoteIp === "::1") return true;
+  // Loopback hanya diizinkan saat development; di produksi header IP bisa dipalsukan.
+  if (process.env.NODE_ENV !== "production" && (remoteIp === "127.0.0.1" || remoteIp === "::1")) return true;
   return allow.includes(remoteIp);
 }
 
@@ -73,7 +77,7 @@ export function getClientIp(req: Request): string | null {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. ADMIN TOKEN — validated server-side, sent via header (never in bundle)   */
+/* 2. ADMIN TOKEN, validated server-side, sent via header (never in bundle)   */
 /* -------------------------------------------------------------------------- */
 
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
@@ -94,6 +98,25 @@ export function verifyAdminToken(tokenHeader: string | null): boolean {
 }
 
 /**
+ * Satu pintu untuk route admin: token wajib benar, dan tebakan token yang
+ * salah dibatasi per IP supaya token tidak bisa di-brute-force.
+ * Mengembalikan NextResponse error, atau null kalau lolos.
+ */
+export function requireAdmin(req: Request): NextResponse | null {
+  const ip = getClientIp(req) || "unknown";
+  const ok = verifyAdminToken(req.headers.get("x-admin-token"));
+  if (ok) return null;
+  const rl = rateLimit(`admin-fail:${ip}`, 10, 15 * 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan token salah. Coba lagi nanti." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) } },
+    );
+  }
+  return NextResponse.json({ error: "Token admin tidak valid." }, { status: 401 });
+}
+
+/**
  * The admin panel is reachable only via /?admin=<ADMIN_URL_SECRET>.
  * This is the first layer (security through obscurity); the second layer is
  * the admin token typed by the operator.
@@ -108,7 +131,7 @@ export function verifyAdminUrlSecret(secret: string | null): boolean {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. IN-MEMORY MUTEX — surrogate for Apps Script LockService                  */
+/* 3. IN-MEMORY MUTEX, surrogate for Apps Script LockService                  */
 /*    Prevents race conditions on `daftar` (quota + kode_unik) and on the      */
 /*    webhook (status update). Single-process Next.js dev server is fine.     */
 /* -------------------------------------------------------------------------- */
@@ -160,8 +183,28 @@ export async function acquireLock(key: string, timeoutMs = 5000): Promise<Releas
   return release;
 }
 
+/**
+ * Kunci lintas-instance memakai advisory lock Postgres di dalam transaksi.
+ * Mutex in-memory di atas hanya berlaku per proses; di Vercel tiap request
+ * bisa jalan di instance berbeda, jadi bagian kritis (kuota, verifikasi
+ * pembayaran) wajib memakai ini.
+ */
+export async function withDbLock<T>(
+  key: string,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  timeoutMs = 20_000,
+): Promise<T> {
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+      return fn(tx);
+    },
+    { timeout: timeoutMs, maxWait: 10_000 },
+  );
+}
+
 /* -------------------------------------------------------------------------- */
-/* 4. FILE UPLOAD VALIDATION — MIME type + size                                */
+/* 4. FILE UPLOAD VALIDATION, MIME type + size                                */
 /* -------------------------------------------------------------------------- */
 
 export const ALLOWED_UPLOAD_MIME = new Set([
@@ -183,7 +226,7 @@ export interface UploadValidationResult {
  * Validate a base64 data URL for upload.
  * Returns the parsed metadata if valid, or an error description.
  */
-export function validateUpload(dataUrl: string): UploadValidationResult {
+export function validateUpload(dataUrl: string, opts: { imagesOnly?: boolean } = {}): UploadValidationResult {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
   if (!match) {
     return { ok: false, error: "Format file tidak valid (harus data URL base64)." };
@@ -191,7 +234,7 @@ export function validateUpload(dataUrl: string): UploadValidationResult {
   const mime = match[1].toLowerCase();
   const b64 = match[2];
 
-  if (!ALLOWED_UPLOAD_MIME.has(mime)) {
+  if (!ALLOWED_UPLOAD_MIME.has(mime) || (opts.imagesOnly && !mime.startsWith("image/"))) {
     return {
       ok: false,
       error: `Tipe file tidak diizinkan: ${mime}. Hanya JPG, PNG, atau PDF.`,
@@ -213,7 +256,7 @@ export function validateUpload(dataUrl: string): UploadValidationResult {
 
   // Magic-byte sniffing for extra safety (some clients lie about MIME).
   const sniff = sniffMagic(b64);
-  if (sniff && sniff !== mime) {
+  if (sniff !== mime) {
     return {
       ok: false,
       error: `Konten file tidak cocok dengan tipe yang dilaporkan.`,

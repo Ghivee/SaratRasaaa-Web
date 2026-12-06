@@ -239,3 +239,15 @@ Thumbs.db
 android/local.properties
 android/local.properties.bak
 _artifacts/
+
+# env lokal (rahasia)
+.env
+.env*.local
+.env.production
+
+# database SQLite lama
+prisma/*.db
+prisma/*.db-journal
+
+# graphify
+graphify-out/

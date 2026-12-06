@@ -17,6 +17,8 @@ export interface ActiveEventSummary {
   kuotaMax: number;
   terpakai: number;
   sisaKuota: number;
+  waktuMulai?: string | null;
+  linkGrupWa?: string | null;
 }
 
 export interface Testimoni {
@@ -52,10 +54,11 @@ export interface PendaftarResult {
   totalBayar: number;
   kodeUnik: number;
   hargaDasar: number;
-  status: "pending_payment" | "verified" | "rejected";
+  status: "pending_payment" | "verified" | "rejected" | "failed";
   verifiedAt: string | null;
   createdAt: string;
-  buktiTransfer: string | null;
+  buktiTransfer?: string | null;
+  qrImageUrl?: string | null;
   catatanAdmin: string | null;
   event: {
     judul: string;
@@ -64,6 +67,7 @@ export interface PendaftarResult {
   };
   peserta?: {
     id: string;
+    urutan?: number;
     namaLengkap: string;
     fotoDiriUrl: string | null;
   }[];

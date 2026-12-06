@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * RecapModal — Saratrasaa (Task 8-D)
+ * RecapModal, Saratrasaa (Task 8-D)
  *
  * Print-friendly recap view for a closed event. Opened by the "Cetak Recap"
  * button in AdminPanel's Dokumentasi History tab.
@@ -23,7 +23,7 @@
  * don't appear in the printed output.
  *
  * The modal is rendered as a fixed overlay (not the shadcn Dialog) so we
- * have full control over the print positioning — the recap-print-area is a
+ * have full control over the print positioning, the recap-print-area is a
  * direct child of the fixed overlay, and the print CSS pulls it out of the
  * flex-centered layout to sit at top:0 / left:0 of the page.
  */
@@ -58,7 +58,7 @@ import { formatIDR } from "@/lib/saratrasa";
 import { ShimmerSkeleton } from "./Skeleton";
 
 /* -------------------------------------------------------------------------- */
-/* Types — matches the /api/admin/event/recap response shape                  */
+/* Types, matches the /api/admin/event/recap response shape                  */
 /* -------------------------------------------------------------------------- */
 
 interface RecapEvent {
@@ -98,7 +98,7 @@ interface RecapData {
 interface RecapModalProps {
   /** Event id to fetch. When null, the modal is closed. */
   eventId: string | null;
-  /** Admin token — passed as X-Admin-Token header on the fetch. */
+  /** Admin token, passed as X-Admin-Token header on the fetch. */
   token: string;
   /** Called when the user wants to close the modal (X / Tutup / backdrop). */
   onClose: () => void;
@@ -110,7 +110,7 @@ interface RecapModalProps {
 
 /** Format an ISO date (YYYY-MM-DD) as Indonesian "15 Maret 2025". */
 function formatTanggal(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   try {
     return new Date(iso).toLocaleDateString("id-ID", {
       day: "numeric",
@@ -202,7 +202,7 @@ function RecapStatCard({
         >
           <Icon className="size-4" />
         </div>
-        <span className="text-xs text-muted-foreground uppercase tracking-wider">
+        <span className="text-xs text-muted-foreground ">
           {label}
         </span>
       </div>
@@ -214,7 +214,7 @@ function RecapStatCard({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Skeleton — shown while the fetch is in flight                              */
+/* Skeleton, shown while the fetch is in flight                              */
 /* -------------------------------------------------------------------------- */
 
 function RecapSkeleton() {
@@ -246,7 +246,7 @@ function RecapSkeleton() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Wordmark — same style as Navbar.Wordmark but standalone            */
+/* Wordmark, same style as Navbar.Wordmark but standalone            */
 /* ------------------------------------------------------------------ */
 function Wordmark() {
   return (
@@ -361,7 +361,7 @@ export function RecapModal({ eventId, token, onClose }: RecapModalProps) {
         aria-modal="true"
         aria-label="Recap Event"
       >
-        {/* Backdrop — click to close. */}
+        {/* Backdrop, click to close. */}
         <button
           type="button"
           aria-label="Tutup recap"
@@ -369,15 +369,15 @@ export function RecapModal({ eventId, token, onClose }: RecapModalProps) {
           className="no-print absolute inset-0 bg-black/50 backdrop-blur-sm"
         />
 
-        {/* Recap panel — also the print area. */}
+        {/* Recap panel, also the print area. */}
         <div
           className={cn(
-            "recap-print-area relative w-full max-w-4xl bg-background rounded-xl shadow-2xl",
+            "recap-print-area relative w-full max-w-4xl bg-background rounded-xl ",
             "max-h-[95vh] overflow-y-auto scroll-soft",
             "border border-border",
           )}
         >
-          {/* Top action bar — visible on screen, hidden in print. */}
+          {/* Top action bar, visible on screen, hidden in print. */}
           <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background/95 backdrop-blur px-4 py-3">
             <div className="flex items-center gap-2 min-w-0">
               <Printer className="size-4 text-pink-primary shrink-0" />
@@ -469,7 +469,7 @@ export function RecapModal({ eventId, token, onClose }: RecapModalProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Recap content — extracted so the print area is self-contained              */
+/* Recap content, extracted so the print area is self-contained              */
 /* -------------------------------------------------------------------------- */
 
 function RecapContent({
@@ -489,7 +489,7 @@ function RecapContent({
       <header className="border-b-2 border-pink-primary/30 pb-5">
         <div className="flex flex-col items-center text-center gap-1">
           <Wordmark />
-          <p className="text-xs uppercase tracking-[0.2em] text-pink-primary font-semibold mt-1">
+          <p className="text-xs  text-pink-primary font-semibold mt-1">
             Recap Event
           </p>
           <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">
@@ -570,7 +570,7 @@ function RecapContent({
           <div className="rounded-lg border border-border overflow-hidden bg-muted">
             {/* Using a plain <img> instead of next/image because the cover
                 lives in /public/uploads (or /public root) and is fetched
-                dynamically per event — next/image would need a width/height
+                dynamically per event, next/image would need a width/height
                 or fill layout we don't have here. */}
             <img
               src={resolvePath(cover)}
@@ -704,7 +704,7 @@ function RecapContent({
               Saratrasaa
             </span>
             <span className="text-muted-foreground">
-              — Komunitas Volunteer Muda
+              SaratRasaaa, komunitas relawan
             </span>
           </p>
         </div>

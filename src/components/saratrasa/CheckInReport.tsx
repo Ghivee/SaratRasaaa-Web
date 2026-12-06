@@ -184,7 +184,7 @@ export function CheckInReport({ events, token }: { events: any[]; token: string 
                               timeStyle: "short",
                             });
                           })()
-                        : "—"}
+                        : "-"}
                     </TableCell>
                     <TableCell>
                       {row.statusHadir === "Tepat Waktu" && (

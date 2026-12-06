@@ -10,8 +10,8 @@ import { verifyAdminToken } from "@/lib/security";
  * Used by the CheckInDialog to show a live "recent check-ins" list.
  *
  * Response:
- *   200 — { checkIns: Array<{ id, kodeReferensi, nama, judul, checkedInAt, status, jumlahOrang }> }
- *   401 — { error: "Token admin tidak valid." }
+ *   200, { checkIns: Array<{ id, kodeReferensi, nama, judul, checkedInAt, status, jumlahOrang }> }
+ *   401, { error: "Token admin tidak valid." }
  */
 export async function GET(req: NextRequest) {
   const tokenOk = verifyAdminToken(req.headers.get("x-admin-token"));

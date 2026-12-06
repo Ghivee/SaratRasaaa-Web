@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Skeleton — reusable shimmer-skeleton primitives (Task 8-B).
+ * Skeleton, reusable shimmer-skeleton primitives (Task 8-B).
  *
- * Why shimmer? A flat `animate-pulse` block reads as "broken" — it just
+ * Why shimmer? A flat `animate-pulse` block reads as "broken", it just
  * blinks. A shimmer sweep reads as "loading" because the gradient motion
  * implies active work happening behind the scenes. The perceived wait time
  * drops noticeably even when the actual fetch time is identical.
@@ -14,16 +14,16 @@
  * once.
  *
  * Public surface:
- *   - <ShimmerSkeleton />   — base block, pass className for sizing/shape
- *   - <HeroSkeleton />      — placeholder for the Hero section
- *   - <EventCardSkeleton /> — placeholder for an event card (cover + body)
- *   - <TicketSkeleton />    — placeholder for the TicketCard (2-col stub)
+ *   - <ShimmerSkeleton />  , base block, pass className for sizing/shape
+ *   - <HeroSkeleton />     , placeholder for the Hero section
+ *   - <EventCardSkeleton />, placeholder for an event card (cover + body)
+ *   - <TicketSkeleton />   , placeholder for the TicketCard (2-col stub)
  */
 
 import { cn } from "@/lib/utils";
 
 /**
- * ShimmerSkeleton — the base building block.
+ * ShimmerSkeleton, the base building block.
  *
  * Renders a rounded rect with a translucent background and an absolutely
  * positioned gradient bar that sweeps left→right on a 1.6s loop. The bar
@@ -47,7 +47,7 @@ export function ShimmerSkeleton({ className }: { className?: string }) {
         "before:absolute before:inset-0 before:-translate-x-full",
         "before:animate-[shimmer-sweep_1.6s_infinite] before:bg-gradient-to-r",
         "before:from-transparent before:via-white/50 before:to-transparent",
-        // Respect reduced motion at the utility layer too — the keyframe
+        // Respect reduced motion at the utility layer too, the keyframe
         // itself is disabled in globals.css, but the bar would still sit
         // off-screen visually without this guard (it would never move,
         // making the block look like a flat bg). Hiding the pseudo entirely
@@ -60,11 +60,11 @@ export function ShimmerSkeleton({ className }: { className?: string }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Composed skeletons — match the layout shape of real components             */
+/* Composed skeletons, match the layout shape of real components             */
 /* -------------------------------------------------------------------------- */
 
 /**
- * HeroSkeleton — placeholder for the Hero section while the active event
+ * HeroSkeleton, placeholder for the Hero section while the active event
  * fetch is in flight. Mirrors Hero's two-column layout: a text column on
  * the left (badge + heading + paragraph + 2 buttons) and an image frame
  * on the right.
@@ -75,7 +75,7 @@ export function ShimmerSkeleton({ className }: { className?: string }) {
 export function HeroSkeleton() {
   return (
     <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-      {/* Left column — text */}
+      {/* Left column, text */}
       <div className="flex flex-col gap-4">
         <ShimmerSkeleton className="h-7 w-44 rounded-full" />
         <ShimmerSkeleton className="h-12 w-full" />
@@ -87,7 +87,7 @@ export function HeroSkeleton() {
           <ShimmerSkeleton className="h-11 w-32 rounded-full" />
         </div>
       </div>
-      {/* Right column — image frame */}
+      {/* Right column, image frame */}
       <div className="relative">
         <ShimmerSkeleton className="aspect-[4/3] w-full rounded-2xl" />
       </div>
@@ -96,7 +96,7 @@ export function HeroSkeleton() {
 }
 
 /**
- * EventCardSkeleton — placeholder for a single event card.
+ * EventCardSkeleton, placeholder for a single event card.
  *
  * Mirrors the layout of UpcomingEvents / HistorySection cards: a 16:9
  * cover image on top, then a body with a title line, two meta lines
@@ -124,7 +124,7 @@ export function EventCardSkeleton() {
 }
 
 /**
- * TicketSkeleton — placeholder for the TicketCard.
+ * TicketSkeleton, placeholder for the TicketCard.
  *
  * Mirrors the 2-column perforated ticket layout: left panel has a QR
  * square + a wide kode line, right panel has stacked info rows. Keeps
@@ -138,14 +138,14 @@ export function TicketSkeleton() {
   return (
     <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="grid grid-cols-1 sm:grid-cols-2">
-        {/* Left panel — QR + kode */}
+        {/* Left panel, QR + kode */}
         <div className="flex flex-col items-center gap-3 p-5 sm:p-6">
           <ShimmerSkeleton className="h-5 w-44 rounded-md" />
           <ShimmerSkeleton className="size-44 rounded-lg" />
           <ShimmerSkeleton className="h-3 w-40" />
           <ShimmerSkeleton className="h-7 w-40" />
         </div>
-        {/* Right panel — info rows */}
+        {/* Right panel, info rows */}
         <div className="space-y-3 border-t-2 border-dashed border-pink-soft p-5 sm:border-t-0 sm:border-l-2">
           <ShimmerSkeleton className="h-3 w-12" />
           <ShimmerSkeleton className="h-5 w-3/4" />

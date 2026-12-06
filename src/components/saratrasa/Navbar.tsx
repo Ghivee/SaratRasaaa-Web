@@ -1,18 +1,8 @@
 'use client';
 
 import * as React from "react";
-import { Menu, X, Instagram } from "lucide-react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-  SheetClose,
-} from "@/components/ui/sheet";
 import type { ActiveEventSummary, View } from "./types";
 
 interface NavbarProps {
@@ -21,223 +11,178 @@ interface NavbarProps {
   activeEvent: ActiveEventSummary | null;
 }
 
-const NAV_ITEMS: { label: string; value: View }[] = [
-  { label: "Beranda", value: "beranda" },
-  { label: "Daftar", value: "daftar" },
-  { label: "Cek Status", value: "cek-status" },
-  { label: "Galeri", value: "galeri" },
+const LINKS: { view: View; label: string }[] = [
+  { view: "beranda", label: "Beranda" },
+  { view: "daftar", label: "Daftar" },
+  { view: "cek-status", label: "Cek Status" },
+  { view: "galeri", label: "Galeri" },
 ];
 
-function Wordmark() {
-  return (
-    <span className="font-display text-xl font-bold tracking-tight text-foreground flex items-center">
-      <img
-        src="/saratrasa.png"
-        alt="Saratrasaa"
-        className="mr-2 inline-block size-6 rounded-full object-cover"
-      />
-      Saratrasaa
-    </span>
-  );
-}
-
-function NavLink({
-  item,
-  active,
-  onClick,
-}: {
-  item: { label: string; value: View };
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "relative rounded-full px-4 py-2 text-sm font-medium transition-colors",
-        "hover:bg-secondary hover:text-foreground",
-        active ? "text-primary" : "text-foreground/70 hover:text-foreground"
-      )}
-    >
-      {item.label}
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-primary transition-transform duration-200",
-          active ? "scale-x-100" : "scale-x-0"
-        )}
-      />
-    </button>
-  );
+function hrefFor(v: View) {
+  return v === "beranda" ? "/" : `/${v}`;
 }
 
 /**
- * Animated hamburger ↔ X icon. Crossfades between Menu and X with a 180ms
- * rotation for a tactile "morph" feel. Respects prefers-reduced-motion
- * (the motion component short-circuits when `reduceMotion` is true).
+ * Navigasi utama. Tiap item adalah <a href> asli (bisa dibuka di tab baru),
+ * klik biasa ditangani sebagai pergantian tampilan tanpa muat ulang.
+ * Penanda halaman aktif memakai garis bawah + tebal, bukan warna saja.
  */
-function HamburgerIcon({ open }: { open: boolean }) {
-  const reduceMotion = useReducedMotion();
-  return (
-    <span className="relative inline-flex size-5 items-center justify-center">
-      <AnimatePresence initial={false} mode="wait">
-        {open ? (
-          <motion.span
-            key="x"
-            initial={reduceMotion ? false : { opacity: 0, rotate: -90 }}
-            animate={{ opacity: 1, rotate: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 90 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            <X className="size-5" />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="menu"
-            initial={reduceMotion ? false : { opacity: 0, rotate: 90 }}
-            animate={{ opacity: 1, rotate: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, rotate: -90 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            <Menu className="size-5" />
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </span>
-  );
-}
-
 export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
-  const [sheetOpen, setSheetOpen] = React.useState(false);
-  const reduceMotion = useReducedMotion();
-  const ctaVisible = !!activeEvent && activeEvent.sisaKuota > 0;
+  const [open, setOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
+  const toggleRef = React.useRef<HTMLButtonElement>(null);
 
-  const handleNav = (v: View) => {
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, v: View) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpen(false);
     onViewChange(v);
-    setSheetOpen(false);
   };
 
-  return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <button
-          type="button"
-          onClick={() => handleNav("beranda")}
-          className="shrink-0 focus-visible:outline-none"
-          aria-label="Saratrasaa — Beranda"
-        >
-          <Wordmark />
-        </button>
+  const canRegister = !!activeEvent && activeEvent.sisaKuota > 0;
 
-        {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-1" aria-label="Navigasi utama">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.value}
-              item={item}
-              active={view === item.value}
-              onClick={() => handleNav(item.value)}
-            />
-          ))}
-        </nav>
+  return (
+    <header
+      className={cn(
+        "sticky top-0 z-40 w-full transition-[background-color,border-color] duration-300",
+        scrolled || open
+          ? "border-b border-line bg-paper/95 supports-[backdrop-filter]:bg-paper/80 supports-[backdrop-filter]:backdrop-blur-md"
+          : "border-b border-transparent bg-paper",
+      )}
+    >
+      <nav aria-label="Utama" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <a
+          href="/"
+          onClick={(e) => go(e, "beranda")}
+          className="group flex items-center gap-2.5 rounded-md"
+          aria-label="SaratRasaaa, ke beranda"
+        >
+          <img src="/saratrasa.png" alt="" width={32} height={32} className="size-8 rounded-full" />
+          <span className="font-display text-[1.35rem] font-semibold leading-none tracking-tight text-ink">
+            SaratRasaaa
+          </span>
+        </a>
+
+        <ul className="hidden items-center gap-1 md:flex">
+          {LINKS.map((l) => {
+            const active = view === l.view;
+            return (
+              <li key={l.view}>
+                <a
+                  href={hrefFor(l.view)}
+                  onClick={(e) => go(e, l.view)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative inline-flex h-10 items-center rounded-md px-3.5 text-sm transition-colors",
+                    active ? "font-semibold text-ink" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
+                  )}
+                >
+                  {l.label}
+                  {active && (
+                    <span aria-hidden className="absolute inset-x-3.5 -bottom-[13px] h-[2px] bg-ink" />
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
 
         <div className="flex items-center gap-2">
-          {ctaVisible && (
-            <Button
-              type="button"
-              onClick={() => handleNav("daftar")}
-              className="hidden md:inline-flex rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
-            >
-              Daftar Sekarang
-            </Button>
-          )}
+          <a
+            href="/daftar"
+            onClick={(e) => go(e, "daftar")}
+            aria-disabled={!canRegister}
+            className={cn(
+              "hidden h-10 items-center rounded-md px-4 text-sm font-semibold transition-colors sm:inline-flex",
+              canRegister
+                ? "bg-primary text-primary-foreground hover:bg-[#B81850] active:bg-[#9F1546]"
+                : "border border-line text-ink-soft",
+            )}
+          >
+            {canRegister ? "Daftar relawan" : "Pendaftaran tutup"}
+          </a>
+          <button
+            ref={toggleRef}
+            type="button"
+            className="inline-flex size-11 items-center justify-center rounded-md text-ink hover:bg-paper-2 md:hidden"
+            aria-expanded={open}
+            aria-controls="menu-mobile"
+            aria-label={open ? "Tutup menu" : "Buka menu"}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          </button>
+        </div>
+      </nav>
 
-          {/* Mobile hamburger */}
-          <div className="md:hidden">
-            <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={sheetOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-                  aria-expanded={sheetOpen}
-                  className="rounded-full"
-                >
-                  <HamburgerIcon open={sheetOpen} />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-72">
-                <SheetHeader className="px-6 pt-6">
-                  <SheetTitle className="text-left">
-                    <Wordmark />
-                  </SheetTitle>
-                </SheetHeader>
-
-                {/* Staggered nav items — each slides in 50ms after the
-                    previous, giving a subtle cascading entrance. Disabled
-                    (instant) under prefers-reduced-motion. */}
-                <nav
-                  className="flex flex-col gap-1 px-4 pt-2"
-                  aria-label="Navigasi mobile"
-                >
-                  {NAV_ITEMS.map((item, i) => (
-                    <motion.button
-                      key={item.value}
-                      type="button"
-                      onClick={() => handleNav(item.value)}
-                      initial={reduceMotion ? false : { opacity: 0, x: 24 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{
-                        duration: 0.2,
-                        ease: "easeOut",
-                        delay: reduceMotion ? 0 : 0.05 + i * 0.05,
-                      }}
-                      className={cn(
-                        "rounded-xl px-4 py-3 text-left text-base font-medium transition-colors",
-                        view === item.value
-                          ? "bg-secondary text-primary"
-                          : "text-foreground/80 hover:bg-secondary hover:text-foreground"
-                      )}
-                    >
-                      {item.label}
-                    </motion.button>
-                  ))}
-                </nav>
-
-                {ctaVisible && (
-                  <div className="mt-auto px-4 pb-4">
-                    <SheetClose asChild>
-                      <Button
-                        type="button"
-                        onClick={() => handleNav("daftar")}
-                        className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
-                      >
-                        Daftar Sekarang
-                      </Button>
-                    </SheetClose>
-                  </div>
-                )}
-
-                {/* Footer — Instagram link, mirrors the public Footer. */}
-                <div className="border-t border-border px-6 py-4">
+      {open && (
+        <div id="menu-mobile" className="fixed inset-x-0 top-16 bottom-0 z-40 bg-paper md:hidden">
+          <ul className="flex flex-col px-5 pt-4">
+            {LINKS.map((l) => {
+              const active = view === l.view;
+              return (
+                <li key={l.view} className="border-b border-line">
                   <a
-                    href="https://instagram.com/saratrasaaa"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
+                    href={hrefFor(l.view)}
+                    onClick={(e) => go(e, l.view)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-14 items-center justify-between font-display text-2xl",
+                      active ? "text-ink" : "text-ink-soft",
+                    )}
                   >
-                    <Instagram className="size-4" aria-hidden />
-                    @saratrasaaa
+                    {l.label}
+                    {active && <span className="text-xs font-sans font-semibold text-primary">Sedang dibuka</span>}
                   </a>
-                </div>
-              </SheetContent>
-            </Sheet>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="px-5 pt-6">
+            <a
+              href="/daftar"
+              onClick={(e) => go(e, "daftar")}
+              className={cn(
+                "flex h-12 w-full items-center justify-center rounded-md text-base font-semibold",
+                canRegister ? "bg-primary text-primary-foreground" : "border border-line text-ink-soft",
+              )}
+            >
+              {canRegister ? `Daftar ${activeEvent?.judul ?? ""}` : "Pendaftaran sedang tutup"}
+            </a>
+            <a
+              href="https://instagram.com/saratrasaaa"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex h-12 items-center justify-center rounded-md text-sm text-ink-soft hover:text-ink"
+            >
+              Kabar terbaru di Instagram @saratrasaaa
+            </a>
           </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }

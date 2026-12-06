@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QRScanner — Saratrasaa (Task 10-A)
+ * QRScanner, Saratrasaa (Task 10-A)
  *
  * Live camera QR scanner used by admins at event check-in.
  *
@@ -55,7 +55,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 
-/* zxing is browser-only — we dynamic-import inside the component so the
+/* zxing is browser-only, we dynamic-import inside the component so the
  * module never runs on the server (it references `navigator` at top level).
  * Type-only imports are erased at compile time, so they're SSR-safe. */
 import type {
@@ -85,7 +85,7 @@ interface CheckInResponse {
 }
 
 interface QRScannerProps {
-  /** Admin token — forwarded as X-Admin-Token on check-in fetch. */
+  /** Admin token, forwarded as X-Admin-Token on check-in fetch. */
   token: string;
   /** Called whenever a check-in is recorded (so the parent can refresh
    * its recent-check-ins list). */
@@ -182,7 +182,7 @@ function playBeep(kind: "success" | "warn" | "error"): void {
       ctx.close().catch(() => {});
     }, totalMs);
   } catch {
-    // Audio is a nice-to-have — never let it break the scan flow.
+    // Audio is a nice-to-have, never let it break the scan flow.
   }
 }
 
@@ -237,7 +237,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
   }, []);
 
   /* ---------------------------------------------------------------- */
-  /* Check-in call — shared by scan + manual entry                     */
+  /* Check-in call, shared by scan + manual entry                     */
   /* ---------------------------------------------------------------- */
   const performCheckIn = React.useCallback(
     async (rawKode: string) => {
@@ -304,7 +304,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
           return;
         }
 
-        // Success — pick overlay color by status.
+        // Success, pick overlay color by status.
         const p = data.pendaftar;
         if (p.status === "verified") {
           if (data.alreadyCheckedIn) {
@@ -408,7 +408,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
       }
       readerRef.current = reader;
 
-      // Choose device — prefer back camera via facingMode constraint.
+      // Choose device, prefer back camera via facingMode constraint.
       // ZXing's listVideoInputDevices gives us deviceId list; we then let
       // the browser pick by passing `undefined` (default device) which
       // honors our earlier getUserMedia `facingMode` constraint preference.
@@ -445,7 +445,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
           if (result) {
             const text = result.getText();
             if (!text) return;
-            // Debounce — ZXing can fire several times per second on the
+            // Debounce, ZXing can fire several times per second on the
             // same code. Only accept a new code if it differs from the
             // last, or 1.5s have passed since the last acceptance.
             const now = Date.now();
@@ -456,7 +456,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
             lastScanRef.current = { text, at: now };
             void performCheckIn(text);
           }
-          // err is a ZXing NotFoundException per frame — that's normal,
+          // err is a ZXing NotFoundException per frame, that's normal,
           // we just ignore it.
           void err;
         },
@@ -538,7 +538,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
     <div className="flex flex-col gap-4">
       {/* ----------------------- Camera area ----------------------- */}
       <div className="relative overflow-hidden rounded-2xl bg-black/90 ring-1 ring-pink-soft/30">
-        {/* Video element — always mounted so the ref is stable; we just
+        {/* Video element, always mounted so the ref is stable; we just
             hide it when we're not scanning. */}
         <div className="relative aspect-[4/3] sm:aspect-video w-full bg-black">
           <video
@@ -552,7 +552,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
             muted
           />
 
-          {/* Idle / stopped / error overlay — covers the video when not
+          {/* Idle / stopped / error overlay, covers the video when not
               actively scanning. */}
           {!isLive && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/90 p-6 text-center">
@@ -602,7 +602,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
             </div>
           )}
 
-          {/* Processing overlay — when a check-in is in-flight */}
+          {/* Processing overlay, when a check-in is in-flight */}
           {processing && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 backdrop-blur-sm">
               <Loader2 className="size-8 animate-spin text-pink-primary" />
@@ -742,7 +742,7 @@ export function QRScanner({ token, onCheckIn }: QRScannerProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Result card — colored by scan result kind                            */
+/* Result card, colored by scan result kind                            */
 /* ------------------------------------------------------------------ */
 
 function ResultCard({ result }: { result: ScanResult }) {
@@ -922,7 +922,7 @@ function InfoRow({
         span2 && "sm:col-span-2",
       )}
     >
-      <span className="text-xs uppercase tracking-wider text-muted-foreground shrink-0">
+      <span className="text-xs  text-muted-foreground shrink-0">
         {label}
       </span>
       <span

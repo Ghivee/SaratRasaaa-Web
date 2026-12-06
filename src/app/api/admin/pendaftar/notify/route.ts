@@ -49,7 +49,8 @@ function generateNotifyMessage(params: {
     shareUrl,
     ``,
     `Sampai jumpa di lokasi! 🌿💚`,
-    `— Tim Saratrasaa`,
+    `Salam,
+Tim SaratRasaaa`,
   ].join("\n");
 }
 

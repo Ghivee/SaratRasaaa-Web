@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
     const { kodeReferensi, urutan, file } = body as { kodeReferensi?: string; urutan?: number; file?: string; };
 
-    if (!kodeReferensi || !urutan || !file) {
+    if (typeof kodeReferensi !== "string" || !Number.isInteger(Number(urutan)) || typeof file !== "string") {
       return NextResponse.json({ error: "Data tidak lengkap." }, { status: 400 });
     }
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Peserta tidak ditemukan." }, { status: 404 });
     }
 
-    const v = validateUpload(file);
+    const v = validateUpload(file, { imagesOnly: true });
     if (!v.ok || !v.ext) {
       return NextResponse.json({ error: v.error }, { status: 400 });
     }

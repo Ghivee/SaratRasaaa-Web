@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * TicketCard — the SIGNATURE visual element of Saratrasaa (brief §2.5).
+ * TicketCard, the SIGNATURE visual element of Saratrasaa (brief §2.5).
  *
  * Renders a perforated 2-panel ticket stub:
  *   - LEFT panel: QR code (encodes `SARATRASAA|<kode>|<nama>|<event.judul>`)
@@ -11,7 +11,7 @@
  *     verifiedAt (with a relative-time badge), and a small heart footer.
  *
  * The outer container uses `.ticket-stub` (radial-gradient circle cutouts
- * on the left/right edges — defined in globals.css). The right panel uses
+ * on the left/right edges, defined in globals.css). The right panel uses
  * `.ticket-perf` for the desktop vertical perforation (dashed border +
  * circle cutouts); on mobile it's overridden to a horizontal perforation
  * via Tailwind utilities + `!important` (unlayered `.ticket-perf` wins
@@ -25,7 +25,7 @@
  *
  * Polish (Task 8b):
  *   - Shimmer sweep: a diagonal white gradient sweeps across the card on
- *     hover (1.5s ease). Keyframe declared in a local <style> tag — no
+ *     hover (1.5s ease). Keyframe declared in a local <style> tag, no
  *     globals.css edits. Skipped when prefers-reduced-motion is set.
  *   - Confetti burst: 12 pink/amber/green dots fan out from the top of
  *     the ticket on mount. pointer-events-none, framer-motion animated,
@@ -33,10 +33,10 @@
  *   - Relative-time badge: "baru saja" / "X menit lalu" / "X jam lalu" /
  *     "X hari lalu" shown below the verifiedAt date.
  *   - Dotted watermark on the left panel (pink radial-gradient dots at
- *     8% opacity) — a quiet texture that doesn't fight the QR.
+ *     8% opacity), a quiet texture that doesn't fight the QR.
  *
  * NOTE: full-ticket image download (e.g. via html-to-image) is intentionally
- * NOT implemented — that library is out of scope. The hint below the buttons
+ * NOT implemented, that library is out of scope. The hint below the buttons
  * tells the user to use a screenshot for the full ticket.
  */
 
@@ -49,7 +49,6 @@ import {
   Check,
   Copy,
   Download,
-  Heart,
   MapPin,
   Share2,
   ShieldCheck,
@@ -128,7 +127,7 @@ function relativeTimeID(iso: string | null): string | null {
 const CONFETTI_COLORS = ["#FF2D78", "#FFB100", "#1F8A5F"] as const;
 
 /**
- * Pre-computed confetti pieces (12 dots, deterministic — generated once at
+ * Pre-computed confetti pieces (12 dots, deterministic, generated once at
  * module load so they don't reshuffle on rerender). Each piece fans upward
  * from the top-center of the ticket with a random distance + jitter.
  */
@@ -241,14 +240,14 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
    * Fallback: copy the deep link to clipboard + toast.
    *
    * The deep link `/?kode=<kode>` is the same shape the home-client reads
-   * to pre-fill cek-status — so recipients land one tap away from their
+   * to pre-fill cek-status, so recipients land one tap away from their
    * ticket detail.
    */
   async function bagikanTiket() {
     const shareUrl = `${window.location.origin}/?kode=${encodeURIComponent(
       pendaftar.kodeReferensi,
     )}`;
-    const shareText = `Tiket volunteer Saratrasaa — ${pendaftar.kodeReferensi} untuk ${pendaftar.event.judul}. Lihat detail:`;
+    const shareText = `Tiket volunteer Saratrasaa, ${pendaftar.kodeReferensi} untuk ${pendaftar.event.judul}. Lihat detail:`;
 
     if (
       typeof navigator !== "undefined" &&
@@ -262,7 +261,7 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
         });
         toast.success("Tiket dibagikan!");
       } catch (err) {
-        // AbortError = user dismissed the share sheet — not an error.
+        // AbortError = user dismissed the share sheet, not an error.
         if ((err as DOMException)?.name !== "AbortError") {
           toast.error("Gagal membagikan tiket.");
         }
@@ -300,98 +299,22 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
       `}</style>
 
       <div className="relative mx-auto max-w-2xl">
-        {/*
-          Confetti burst — fires once on mount, pointer-events-none.
-          Originates at top-center of the ticket and fans upward + outward.
-          Skipped under prefers-reduced-motion.
-        */}
-        {!reduceMotion && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2"
-          >
-            {CONFETTI_PIECES.map((p) => (
-              <motion.span
-                key={p.id}
-                className="absolute block rounded-full"
-                style={{
-                  width: p.size,
-                  height: p.size,
-                  backgroundColor: p.color,
-                }}
-                initial={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-                animate={{ opacity: 0, x: p.x, y: p.y, scale: 0.4 }}
-                transition={{
-                  duration: p.duration,
-                  delay: p.delay,
-                  ease: "easeOut",
-                }}
-              />
-            ))}
-          </div>
-        )}
-
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          onMouseEnter={() => {
-            setHovered(true);
-            setShimmerKey((k) => k + 1);
-          }}
-          onMouseLeave={() => setHovered(false)}
           className={cn(
-            "group relative overflow-hidden rounded-2xl bg-card shadow-2xl border border-border/50",
+            "group relative overflow-hidden rounded-xl bg-card border border-line shadow-[0_24px_60px_-30px_rgba(59,18,32,0.55)]",
           )}
         >
-          {/*
-            Shimmer overlay — only rendered while hovered (so each hover
-            replays the CSS animation via the remount). pointer-events-none
-            so it never blocks the Salin/QR buttons.
-          */}
-          {hovered && !reduceMotion && (
-            <div
-              key={shimmerKey}
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-2xl"
-            >
-              <div
-                className="ticket-shimmer-bar absolute inset-y-0 -left-1/3 w-1/3"
-                style={{
-                  background:
-                    "linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)",
-                }}
-              />
-            </div>
-          )}
-
           <div className="relative z-0 flex flex-col sm:flex-row">
-            {/* ───────── LEFT panel — the "main ticket" ───────── */}
-            <div className="relative flex w-full sm:w-1/2 flex-col items-center justify-center gap-3 p-6 text-center sm:p-8">
-              {/*
-                Decorative dotted watermark behind the QR — pink dots on
-                white at 8% opacity (subtle texture, doesn't fight the QR).
-                Inline radial-gradient so no globals.css edit is needed.
-              */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 opacity-[0.08]"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle, #FF2D78 1.2px, transparent 1.2px)",
-                  backgroundSize: "12px 12px",
-                }}
-              />
-
-              <div className="relative w-full rounded-md bg-pink-soft/60 px-3 py-1.5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-pink-primary">
-                  Saratrasaa • Volunteer Ticket
-                </p>
-              </div>
+            {/* ───────── LEFT panel, the "main ticket" ───────── */}
+            <div className="relative flex w-full sm:w-1/2 flex-col items-center justify-center gap-3 bg-wine p-6 text-center sm:p-8">
+              <p className="relative text-sm text-[#E9C9D4]">Tiket relawan SaratRasaaa</p>
 
               <div
                 ref={qrRef}
-                className="relative rounded-lg bg-white p-2 shadow-sm ring-1 ring-pink-soft/50"
+                className="relative rounded-lg bg-white p-2"
               >
                 <QRCodeSVG
                   value={qrValue}
@@ -404,19 +327,19 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
                 />
               </div>
 
-              <p className="relative text-[11px] text-muted-foreground">
-                Pindai untuk verifikasi keaslian tiket
+              <p className="relative text-xs text-[#E9C9D4]">
+                Tunjukkan QR ini ke panitia saat datang
               </p>
 
               <div className="relative mt-1 flex w-full items-center justify-center gap-2">
-                <span className="font-mono text-2xl font-bold tracking-wide text-ink">
+                <span className="font-mono text-2xl font-bold tracking-wide text-white">
                   {pendaftar.kodeReferensi}
                 </span>
                 <Button
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="size-7 text-muted-foreground hover:text-pink-primary"
+                  className="size-10 text-[#E9C9D4] hover:bg-wine-2 hover:text-white"
                   onClick={copyKode}
                   aria-label="Salin kode referensi"
                 >
@@ -429,12 +352,12 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
               </div>
             </div>
 
-            {/* ───────── RIGHT panel — the "stub info" ───────── */}
+            {/* ───────── RIGHT panel, the "stub info" ───────── */}
             <div
               className={cn(
                 "relative p-5 sm:p-6 sm:w-1/2 flex flex-col justify-center",
                 // Mobile: dashed border at top. Desktop: dashed border at left.
-                "border-t-2 border-dashed border-pink-soft sm:border-t-0 sm:border-l-2",
+                "border-t-2 border-dashed border-line sm:border-t-0 sm:border-l-2",
                 // Cutout pseudo-elements using standard Tailwind
                 "before:absolute before:content-[''] before:w-[18px] before:h-[18px] before:bg-background before:rounded-full",
                 "after:absolute after:content-[''] after:w-[18px] after:h-[18px] after:bg-background after:rounded-full",
@@ -448,7 +371,7 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
             >
               <div className="space-y-3">
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Event
                   </p>
                   <p className="font-display text-lg font-bold leading-tight text-ink">
@@ -457,17 +380,17 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
                 </div>
 
                 <div className="flex items-start gap-2 text-sm">
-                  <Calendar className="mt-0.5 size-4 shrink-0 text-pink-primary" />
+                  <Calendar className="mt-0.5 size-4 shrink-0 text-ink-soft" aria-hidden />
                   <span className="text-ink">
                     {formatTanggalID(pendaftar.event.tanggal)}
                   </span>
                 </div>
                 <div className="flex items-start gap-2 text-sm">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-pink-primary" />
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-ink-soft" aria-hidden />
                   <span className="text-ink">{pendaftar.event.lokasi}</span>
                 </div>
 
-                <Separator className="bg-pink-soft/60" />
+                <Separator className="bg-line" />
 
                 <div className="space-y-1.5 text-sm">
                   <Row label="Nama" value={pendaftar.nama} />
@@ -486,7 +409,7 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
                   </div>
                 </div>
 
-                <Separator className="bg-pink-soft/60" />
+                <Separator className="bg-line" />
 
                 {/*
                   "Terverifikasi pada" date + a relative-time badge stacked
@@ -501,7 +424,7 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
                     <span className="font-mono text-ink">
                       {pendaftar.verifiedAt
                         ? formatDateTimeID(pendaftar.verifiedAt)
-                        : "—"}
+                        : "-"}
                     </span>
                   </div>
                   {relTime && (
@@ -512,8 +435,7 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
                 </div>
 
                 <div className="flex items-center justify-center gap-1.5 pt-2 text-[10px] text-muted-foreground">
-                  <span>Saratrasaa • Komunitas Volunteer Muda</span>
-                  <Heart className="size-3 fill-pink-primary text-pink-primary" />
+                  <span>SaratRasaaa, komunitas relawan Banjarnegara</span>
                 </div>
               </div>
             </div>
@@ -558,7 +480,7 @@ export function TicketCard({ pendaftar }: TicketCardProps) {
           Bagikan Tiket
         </Button>
       </div>
-      <p className="mx-auto max-w-2xl text-center text-[11px] text-muted-foreground">
+      <p className="mx-auto max-w-2xl text-center text-xs text-muted-foreground">
         Untuk menyimpan tiket lengkap, gunakan screenshot (Cmd/Ctrl+Shift+S).
       </p>
     </div>

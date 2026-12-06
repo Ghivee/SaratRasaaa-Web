@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 
-const ADMIN_SECRET = process.env.ADMIN_TOKEN;
+import { verifyAdminToken as checkToken } from "@/lib/security";
 
+// Gagal-tertutup: tanpa ADMIN_TOKEN di server, semua permintaan ditolak.
 async function verifyAdminToken() {
-  if (!ADMIN_SECRET) return true;
   const reqHeaders = await headers();
-  return reqHeaders.get("x-admin-token") === ADMIN_SECRET;
+  return checkToken(reqHeaders.get("x-admin-token"));
 }
 
 export async function GET(request: Request) {
@@ -21,11 +21,17 @@ export async function GET(request: Request) {
 
     const whereClause = idEvent ? { idEvent } : {};
 
-    const list = await db.keuangan.findMany({
+    const listRaw = await db.keuangan.findMany({
       where: whereClause,
       orderBy: { tanggal: "desc" },
       include: { event: { select: { judul: true } } },
     });
+    // Versi lama verifikasi massal ikut mencatat baris "Pembayaran Tiket: SRT-..."
+    // padahal pemasukan tiket sudah dihitung dari pendaftar terverifikasi di
+    // bawah. Baris itu disembunyikan supaya pemasukan tidak terhitung dua kali.
+    const list = listRaw.filter(
+      (k) => !(k.tipe === "IN" && /^Pembayaran Tiket: SRT-/.test(k.keterangan)),
+    );
 
     const verifiedPendaftars = await db.pendaftar.findMany({
       where: {

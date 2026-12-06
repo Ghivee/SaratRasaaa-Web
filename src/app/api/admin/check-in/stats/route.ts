@@ -22,8 +22,8 @@ import { verifyAdminToken } from "@/lib/security";
  * (still returned as a 1-element array for UI consistency).
  *
  * Response:
- *   200 — stats payload
- *   401 — { error: "Token admin tidak valid." }
+ *   200, stats payload
+ *   401, { error: "Token admin tidak valid." }
  */
 export async function GET(req: NextRequest) {
   const tokenOk = verifyAdminToken(req.headers.get("x-admin-token"));

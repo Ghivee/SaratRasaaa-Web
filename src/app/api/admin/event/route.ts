@@ -1,13 +1,13 @@
 /**
- * Admin Event API — Saratrasaa
+ * Admin Event API, Saratrasaa
  *
  * Security fix #2 in action: the admin token is sent in the `X-Admin-Token`
  * header on every request and validated server-side via `verifyAdminToken`.
- * The token is NEVER hardcoded in any client bundle — the admin types it into
+ * The token is NEVER hardcoded in any client bundle, the admin types it into
  * a password input that lives only in component state.
  *
- *   GET  /api/admin/event       — list all events (admin only)
- *   POST /api/admin/event       — create OR edit an event
+ *   GET  /api/admin/event      , list all events (admin only)
+ *   POST /api/admin/event      , create OR edit an event
  *                                 (edit when `id` is present in the body)
  */
 
@@ -18,7 +18,7 @@ import { supabase } from "@/lib/supabase";
 const VALID_STATUSES = new Set(["upcoming", "active", "closed"]);
 const TANGGAL_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Unauthorised response — same wording everywhere for consistency. */
+/** Unauthorised response, same wording everywhere for consistency. */
 function unauth() {
   return NextResponse.json({ error: "Token admin tidak valid." }, { status: 401 });
 }
@@ -41,7 +41,7 @@ async function saveDataUrl(
   if (!supabase) {
     return { error: "Koneksi penyimpanan file belum dikonfigurasi. Periksa SUPABASE_SERVICE_ROLE_KEY." };
   }
-  const result = validateUpload(dataUrl);
+  const result = validateUpload(dataUrl, { imagesOnly: true });
   if (!result.ok || !result.ext) {
     return { error: result.error || "File tidak valid." };
   }
@@ -73,7 +73,7 @@ async function saveDataUrl(
 }
 
 /* -------------------------------------------------------------------------- */
-/* GET — list all events (admin only)                                          */
+/* GET, list all events (admin only)                                          */
 /* -------------------------------------------------------------------------- */
 
 export async function GET(req: NextRequest) {
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* POST — create or edit an event                                              */
+/* POST, create or edit an event                                              */
 /* -------------------------------------------------------------------------- */
 
 export async function POST(req: NextRequest) {
@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
   const id = typeof body.id === "string" && body.id.trim() ? body.id.trim() : undefined;
   const fotoCover = typeof body.fotoCover === "string" ? body.fotoCover : undefined;
 
-  // linkGrupWa — optional WhatsApp group link for registered participants
+  // linkGrupWa, optional WhatsApp group link for registered participants
   const linkGrupWa =
     typeof body.linkGrupWa === "string" && body.linkGrupWa.trim()
       ? body.linkGrupWa.trim()
@@ -190,29 +190,19 @@ export async function POST(req: NextRequest) {
     if (status === "active") {
       // Enforce the "only ONE active event at a time" rule under a mutex so two
       // concurrent admin requests cannot both end up with active rows.
-      const release = await acquireLock("event:active");
-      try {
-        // Demote any OTHER currently-active events to `upcoming`.
-        await db.event.updateMany({
+      // Satu transaksi: turunkan event aktif lain lalu simpan yang ini,
+      // sehingga tidak pernah ada dua event aktif sekaligus.
+      const saved = await db.$transaction(async (tx) => {
+        await tx.event.updateMany({
           where: { status: "active", ...(id ? { id: { not: id } } : {}) },
           data: { status: "upcoming" },
         });
-
-        if (id) {
-          const updated = await db.event.update({ where: { id }, data });
-          return NextResponse.json({
-            ok: true,
-            event: { id: updated.id, judul: updated.judul, status: updated.status },
-          });
-        }
-        const created = await db.event.create({ data });
-        return NextResponse.json({
-          ok: true,
-          event: { id: created.id, judul: created.judul, status: created.status },
-        });
-      } finally {
-        release();
-      }
+        return id ? tx.event.update({ where: { id }, data }) : tx.event.create({ data });
+      });
+      return NextResponse.json({
+        ok: true,
+        event: { id: saved.id, judul: saved.judul, status: saved.status },
+      });
     }
 
     // Non-active: no lock needed, just upsert.
@@ -236,7 +226,7 @@ export async function POST(req: NextRequest) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* DELETE — hapus event (admin only)                                           */
+/* DELETE, hapus event (admin only)                                           */
 /* -------------------------------------------------------------------------- */
 
 export async function DELETE(req: NextRequest) {

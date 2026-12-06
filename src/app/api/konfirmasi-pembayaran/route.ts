@@ -1,73 +1,78 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { acquireLock } from "@/lib/security";
+import { getClientIp, withDbLock } from "@/lib/security";
+import { rateLimit } from "@/lib/rate-limit";
+import { checkPayment } from "@/lib/yobasepay";
 
 /**
- * POST /api/konfirmasi-pembayaran
- * Dipanggil frontend saat polling YoBasePay check_public return SUCCESS.
+ * POST /api/konfirmasi-pembayaran  { kodeReferensi }
  *
- * Body: { trxId: string, kodeReferensi: string }
- * Response 200: { ok: true, kodeReferensi }
- * Response 200: { ok: true, alreadyVerified: true } — idempoten
- * Response 404: tidak ditemukan
+ * Dipanggil halaman pembayaran saat menunggu QRIS dibayar. Server bertanya
+ * sendiri ke YoBasePay memakai trxId yang tersimpan di database; klaim dari
+ * browser tidak pernah dipercaya. Status hanya berubah ke `verified` kalau
+ * YoBasePay bilang SUCCESS dan nominalnya cocok.
+ *
+ * 200: { ok, status: "verified" | "pending_payment" | "failed" | ... }
  */
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req) || "unknown";
+    const rl = rateLimit(`konfirmasi:${ip}`, 40, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: "Terlalu sering. Tunggu sebentar." }, { status: 429 });
+    }
+
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json({ error: "Body tidak valid." }, { status: 400 });
+    const kode = typeof body?.kodeReferensi === "string" ? body.kodeReferensi.trim().toUpperCase() : "";
+    if (!/^SRT-[A-Z0-9]{6,8}$/.test(kode)) {
+      return NextResponse.json({ error: "Kode referensi tidak valid." }, { status: 400 });
     }
 
-    const { trxId, kodeReferensi } = body as { trxId?: string; kodeReferensi?: string };
-    if (!trxId || !kodeReferensi) {
-      return NextResponse.json({ error: "trxId dan kodeReferensi wajib diisi." }, { status: 400 });
+    const pendaftar = await db.pendaftar.findUnique({
+      where: { kodeReferensi: kode },
+      select: { kodeReferensi: true, status: true, trxId: true, totalBayar: true },
+    });
+    if (!pendaftar) {
+      return NextResponse.json({ error: "Pendaftaran tidak ditemukan." }, { status: 404 });
+    }
+    if (pendaftar.status !== "pending_payment" || !pendaftar.trxId) {
+      return NextResponse.json({ ok: true, status: pendaftar.status });
     }
 
-    const release = await acquireLock(`konfirmasi:${kodeReferensi}`);
-    try {
-      const pendaftar = await db.pendaftar.findUnique({
-        where: { kodeReferensi: kodeReferensi.trim().toUpperCase() },
-        select: { kodeReferensi: true, status: true, trxId: true, idEvent: true, totalBayar: true },
-      });
+    const check = await checkPayment(pendaftar.trxId);
+    if (!check.success) {
+      return NextResponse.json({ ok: true, status: pendaftar.status, note: "Status pembayaran belum bisa dicek." });
+    }
+    if (check.status !== "SUCCESS") {
+      return NextResponse.json({ ok: true, status: pendaftar.status, gateway: check.status });
+    }
+    if (check.amount !== undefined && check.amount !== pendaftar.totalBayar) {
+      console.warn("[konfirmasi] nominal tidak cocok", kode, check.amount, pendaftar.totalBayar);
+      return NextResponse.json({ ok: true, status: pendaftar.status, note: "Nominal tidak cocok, menunggu cek admin." });
+    }
 
-      if (!pendaftar) {
-        return NextResponse.json({ error: "Pendaftaran tidak ditemukan." }, { status: 404 });
-      }
-
-      // Idempoten: sudah verified sebelumnya
-      if (pendaftar.status === "verified") {
-        return NextResponse.json({ ok: true, alreadyVerified: true });
-      }
-
-      // Cocokkan trxId (optional extra check)
-      if (pendaftar.trxId && pendaftar.trxId !== trxId) {
-        return NextResponse.json({ error: "trxId tidak cocok." }, { status: 400 });
-      }
-
-      await db.pendaftar.update({
-        where: { kodeReferensi: pendaftar.kodeReferensi },
+    const updated = await withDbLock(`pendaftar:${kode}`, async (tx) => {
+      const res = await tx.pendaftar.updateMany({
+        where: { kodeReferensi: kode, status: "pending_payment" },
         data: { status: "verified", verifiedAt: new Date() },
       });
+      if (res.count > 0) {
+        await tx.webhookLog.create({
+          data: {
+            ip,
+            amount: pendaftar.totalBayar,
+            signatureOk: true,
+            ipOk: true,
+            matchedKode: kode,
+            reason: "verified_polling",
+            rawPayload: JSON.stringify({ source: "server_check", trxId: pendaftar.trxId }),
+          },
+        });
+      }
+      return res.count > 0;
+    });
 
-      // Tambahkan log ke webhookLog agar tampil di "Payment History" tab admin
-      // meskipun diverifikasi melalui polling frontend, bukan webhook murni.
-      await db.webhookLog.create({
-        data: {
-          ipAddress: req.headers.get("x-forwarded-for")?.split(",")[0] || "polling-client",
-          eventId: pendaftar.kodeReferensi,
-          payload: JSON.stringify({
-            source: "frontend_polling",
-            trxId,
-            kodeReferensi,
-          }),
-          status: "verified_via_polling",
-        },
-      });
-
-      return NextResponse.json({ ok: true, kodeReferensi: pendaftar.kodeReferensi });
-    } finally {
-      release();
-    }
+    return NextResponse.json({ ok: true, status: "verified", justVerified: updated });
   } catch (err) {
     console.error("[api/konfirmasi-pembayaran]", err);
     return NextResponse.json({ error: "Terjadi kesalahan." }, { status: 500 });

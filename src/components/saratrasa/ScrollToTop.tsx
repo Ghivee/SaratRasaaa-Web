@@ -13,12 +13,12 @@ import {
 } from "framer-motion";
 
 /**
- * ScrollToTop — floating action button that appears once the user scrolls
+ * ScrollToTop, floating action button that appears once the user scrolls
  * past 400px and smoothly scrolls back to the top on click.
  *
  * - Fixed bottom-right, z-40 (sits above content but below Sheet/modal overlays).
  * - Uses a passive scroll listener with rAF throttling for perf.
- * - Entrance via Framer Motion (opacity + scale) — disabled under
+ * - Entrance via Framer Motion (opacity + scale), disabled under
  *   prefers-reduced-motion (renders plainly when visible).
  * - The button is hidden from screen readers when not visible (aria-hidden
  *   + tabIndex=-1) so keyboard/SR users don't encounter a non-actionable control.
@@ -43,7 +43,7 @@ export function ScrollToTop() {
     restDelta: 0.001,
   });
 
-  // Ring geometry — the button is 48px (size-12). We draw an SVG circle of
+  // Ring geometry, the button is 48px (size-12). We draw an SVG circle of
   // radius 22 centered at 24,24 with stroke 3px. The circumference is
   // 2πr ≈ 138.23. strokeDasharray = circumference, strokeDashoffset goes
   // from circumference (0% progress, no fill) → 0 (100% progress, full ring).
@@ -97,7 +97,7 @@ export function ScrollToTop() {
           transition={{ duration: 0.2, ease: "easeOut" }}
           className="fixed bottom-6 right-6 z-40 inline-flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
-          {/* Progress ring — an SVG overlay sitting on top of the button.
+          {/* Progress ring, an SVG overlay sitting on top of the button.
               The outer <svg> is absolutely positioned to fill the button
               (size-12 = 48px). The track circle is drawn faintly first,
               then the progress circle is drawn on top with strokeDashoffset
@@ -117,7 +117,7 @@ export function ScrollToTop() {
 }
 
 /**
- * ProgressRing — the SVG overlay that draws the scroll progress.
+ * ProgressRing, the SVG overlay that draws the scroll progress.
  *
  * - Track circle: a faint white ring at 25% opacity, drawn first.
  * - Progress circle: a solid white ring on top, whose visible length is
@@ -149,14 +149,14 @@ function ProgressRing({
         stroke="rgba(255, 255, 255, 0.25)"
         strokeWidth="3"
       />
-      {/* Progress — animated via Framer Motion's strokeDashoffset binding.
+      {/* Progress, animated via Framer Motion's strokeDashoffset binding.
           `strokeDasharray` is fixed at the circumference so the dash
           pattern is "one full ring"; `strokeDashoffset` (bound to the
           parent's smoothed scroll-progress MotionValue) then reveals/hides
           that ring based on scroll position.
 
           Under reduced-motion (no MotionValue passed), we render a static
-          full ring at 50% opacity — decorative but not "live". */}
+          full ring at 50% opacity, decorative but not "live". */}
       <motion.circle
         cx="24"
         cy="24"

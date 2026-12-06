@@ -1,5 +1,5 @@
 /**
- * Admin Event Detail Analytics API — Saratrasaa (Task 9-C)
+ * Admin Event Detail Analytics API, Saratrasaa (Task 9-C)
  *
  * Returns a comprehensive analytics payload for ONE event, used by the
  * EventDetailModal in the admin "Kelola Event" tab.
@@ -24,13 +24,13 @@
  *   }
  *
  * - `revenue` and `totalOrang` only count verified pendaftar (per brief §5
- *    — pending/rejected rows don't count toward attendance or takings).
+ *   , pending/rejected rows don't count toward attendance or takings).
  * - `fillRate` = (verified jumlahOrang / kuotaMax) * 100, capped at 100,
  *    rounded to 1 decimal. Returns 0 when kuotaMax is 0 (defensive).
  * - `avgBayar` = revenue / verified, rounded down to whole Rupiah. Returns
  *    0 when verified is 0 to avoid NaN.
  * - `timeline` is bucketed by the date portion of `createdAt` (in
- *    Asia/Jakarta). Days with zero new pendaftar are SKIPPED — the chart
+ *    Asia/Jakarta). Days with zero new pendaftar are SKIPPED, the chart
  *    is a sparse area chart, not a contiguous calendar. The `cumulative`
  *    field is the running total of registrations across all statuses.
  */
@@ -39,7 +39,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyAdminToken } from "@/lib/security";
 
-/** Unauthorised response — same wording everywhere for consistency. */
+/** Unauthorised response, same wording everywhere for consistency. */
 function unauth() {
   return NextResponse.json({ error: "Token admin tidak valid." }, { status: 401 });
 }
@@ -84,7 +84,7 @@ function toDateKey(iso: Date | string): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* GET — full analytics payload for one event                                  */
+/* GET, full analytics payload for one event                                  */
 /* -------------------------------------------------------------------------- */
 
 export async function GET(req: NextRequest) {
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Fetch all pendaftar for this event (any status) — oldest first so the
+    // Fetch all pendaftar for this event (any status), oldest first so the
     // cumulative timeline makes sense and the pendaftar table reads in the
     // order registrations actually came in.
     const rows = await db.pendaftar.findMany({

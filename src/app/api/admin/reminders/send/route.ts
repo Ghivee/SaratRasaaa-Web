@@ -52,7 +52,8 @@ function generateReminderMessage(params: {
     `• Bawa semangat dan senyuman! 😄`,
     ``,
     `Sampai jumpa di lokasi! 🌿💚`,
-    `— Tim Saratrasaa`,
+    `Salam,
+Tim SaratRasaaa`,
   ].join("\n");
 }
 

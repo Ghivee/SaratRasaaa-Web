@@ -45,7 +45,8 @@ Ada info terbaru nih dari *SaratRasaa* untuk kamu!
 [Tulis pesan broadcast kamu di sini...]
 
 Salam hangat,
-— Tim Saratrasaa`;
+Salam,
+Tim SaratRasaaa`;
 
 function hydrateTemplate(template: string, d: BroadcastUser): string {
   return template
@@ -210,12 +211,12 @@ export function BroadcastGlobalDialog({
               <div className="space-y-2">
                 <div className="flex items-center justify-between border-b pb-2">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Template Pesan</span>
+                    <span className="text-xs font-medium text-muted-foreground ">Template Pesan</span>
                     <div className="text-[10px] bg-muted px-2 py-1 rounded text-muted-foreground overflow-x-auto max-w-full">
                       Tersedia: <code className="text-pink-primary">{'{nama}'}</code> (Panggilan), <code className="text-pink-primary">{'{namaLengkap}'}</code> (Lengkap)
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={resetTemplate} className="h-7 text-[10px] uppercase tracking-wider">Reset</Button>
+                  <Button variant="ghost" size="sm" onClick={resetTemplate} className="h-7 text-[10px] ">Reset</Button>
                 </div>
                 <Textarea
                   value={template}
@@ -228,7 +229,7 @@ export function BroadcastGlobalDialog({
               {/* Recipient List */}
               <div className="space-y-3 mt-6">
                 <div className="flex items-center justify-between border-b pb-2">
-                  <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="text-xs font-medium text-muted-foreground  flex items-center gap-1.5">
                     <MessageCircle className="size-3" />
                     Daftar Penerima ({users.length} Kontak Unik)
                   </div>
@@ -270,7 +271,7 @@ export function BroadcastGlobalDialog({
                         
                         {/* Status Indicator */}
                         <div className="flex items-center justify-between mt-2 pt-2 border-t">
-                          <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Status Fonnte</span>
+                          <span className="text-[10px] font-medium text-muted-foreground ">Status Fonnte</span>
                           {status === "sending" ? (
                             <span className="flex items-center gap-1.5 text-[11px] font-medium text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-full">
                               <Loader2 className="size-3 animate-spin" /> Mengirim...

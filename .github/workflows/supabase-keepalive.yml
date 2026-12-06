@@ -1,0 +1,63 @@
+# Menjaga proyek Supabase (paket gratis) tidak dijeda karena 7 hari tanpa aktivitas.
+#
+# Lapis 1 (selalu jalan): memanggil /api/cron/keepalive di situs produksi, yang
+#   menjalankan query ringan ke database. Vercel Cron juga memanggilnya tiap hari;
+#   workflow ini cadangan kalau cron Vercel gagal.
+# Lapis 2 (opsional): kalau secret SUPABASE_ACCESS_TOKEN dan variabel
+#   SUPABASE_PROJECT_REF diisi, workflow memeriksa status proyek lewat Supabase
+#   Management API dan otomatis me-restore kalau ternyata sudah terjeda.
+#
+# Pengaturan (Settings > Secrets and variables > Actions):
+#   Variables: SITE_URL (default https://saratrasa.vercel.app), SUPABASE_PROJECT_REF
+#   Secrets:   CRON_SECRET (kalau diisi juga di Vercel), SUPABASE_ACCESS_TOKEN
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://saratrasa.vercel.app' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - name: Restore proyek kalau sedang terjeda (opsional)
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_PROJECT_REF != ''
+        run: |
+          status=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF" | jq -r .status)
+          echo "Status proyek: $status"
+          if [ "$status" = "INACTIVE" ] || [ "$status" = "PAUSED" ]; then
+            echo "Proyek terjeda, meminta restore..."
+            curl -fsS -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/restore"
+            for i in $(seq 1 30); do
+              sleep 20
+              status=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF" | jq -r .status)
+              echo "  $status"
+              [ "$status" = "ACTIVE_HEALTHY" ] && break
+            done
+          fi
+
+      - name: Ping database lewat situs
+        run: |
+          auth=()
+          [ -n "$CRON_SECRET" ] && auth=(-H "Authorization: Bearer $CRON_SECRET")
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o body.json -w "%{http_code}" "${auth[@]}" "$SITE_URL/api/cron/keepalive" || echo 000)
+            echo "Percobaan $attempt: HTTP $code"; cat body.json 2>/dev/null; echo
+            [ "$code" = "200" ] && exit 0
+            sleep 30
+          done
+          echo "::error::Keep-alive gagal. Cek apakah proyek Supabase terjeda atau DATABASE_URL di Vercel benar."
+          exit 1

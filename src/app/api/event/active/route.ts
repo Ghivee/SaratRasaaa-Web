@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
  * Response 200:
  *   { event: { id, judul, deskripsi, tanggal, lokasi, fotoCover, harga,
  *              kuotaMax, terpakai, sisaKuota } }
- *   — or —
+ *  , or,
  *   { event: null }
  *
  * `terpakai` counts all pendaftar on the active event whose status is

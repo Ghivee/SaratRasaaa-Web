@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * AdminEventDetailModal — Saratrasaa (Task 9-C)
+ * AdminEventDetailModal, Saratrasaa (Task 9-C)
  *
  * A large Dialog showing per-event analytics for the admin "Kelola Event"
  * tab. Opened by the "Detail Analytics" (BarChart3) button next to each
@@ -10,20 +10,20 @@
  * NOTE on naming: there is already a public-facing `EventDetailModal`
  * used by UpcomingEvents on the beranda (it shows judul/deskripsi/map/
  * harga for a single event when a volunteer clicks an event card). This
- * admin analytics modal is a separate concern — it shows stat cards,
+ * admin analytics modal is a separate concern, it shows stat cards,
  * a registration timeline chart, and the full pendaftar table for
- * admins only — so it lives under a distinct filename to avoid an
+ * admins only, so it lives under a distinct filename to avoid an
  * import-name collision. The two modals share NO props (the public one
  * takes `{ id, onClose }`, this one takes `{ eventId, token, onClose }`).
  *
  * Layout (top → bottom):
- *   a. Header — event judul, tanggal, lokasi, status badge, fotoCover thumbnail
- *   b. Stats grid — 6 cards:
+ *   a. Header, event judul, tanggal, lokasi, status badge, fotoCover thumbnail
+ *   b. Stats grid, 6 cards:
  *        Total Pendaftar · Verified · Pending · Rejected · Revenue · Fill Rate
- *   c. Registration timeline chart — Recharts AreaChart of cumulative
+ *   c. Registration timeline chart, Recharts AreaChart of cumulative
  *      registrations per day. Falls back to an empty-state card when the
  *      event has no pendaftar yet.
- *   d. Pendaftar table — kode, nama, kontak, jumlah, total, status, tanggal
+ *   d. Pendaftar table, kode, nama, kontak, jumlah, total, status, tanggal
  *
  * Loading state uses ShimmerSkeleton (matches the rest of the app).
  * "Tutup" button in the footer. Responsive: the shadcn Dialog grows to
@@ -38,7 +38,7 @@
  *
  * Security:
  *   - The admin token is forwarded as `X-Admin-Token` on every fetch. The
- *     server rejects with 401 if it's missing/wrong — we close the modal
+ *     server rejects with 401 if it's missing/wrong, we close the modal
  *     and toast an error in that case.
  */
 
@@ -92,7 +92,7 @@ import { formatIDR } from "@/lib/saratrasa";
 import { ShimmerSkeleton } from "./Skeleton";
 
 /* -------------------------------------------------------------------------- */
-/* Types — matches the /api/admin/event/detail response shape                  */
+/* Types, matches the /api/admin/event/detail response shape                  */
 /* -------------------------------------------------------------------------- */
 
 type PendaftarStatus = "pending_payment" | "verified" | "rejected";
@@ -152,7 +152,7 @@ interface EventDetailData {
 interface AdminEventDetailModalProps {
   /** Event id to fetch. When null, the modal is closed. */
   eventId: string | null;
-  /** Admin token — passed as X-Admin-Token header on the fetch. */
+  /** Admin token, passed as X-Admin-Token header on the fetch. */
   token: string;
   /** Called when the user wants to close the modal. */
   onClose: () => void;
@@ -164,7 +164,7 @@ interface AdminEventDetailModalProps {
 
 /** Format an ISO date (YYYY-MM-DD) as Indonesian "15 Maret 2025". */
 function formatTanggal(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   try {
     return new Date(iso).toLocaleDateString("id-ID", {
       day: "numeric",
@@ -178,7 +178,7 @@ function formatTanggal(iso: string): string {
 
 /** Format an ISO datetime as Indonesian "15 Maret 2025, 14.30". */
 function formatDateTime(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   try {
     return new Date(iso).toLocaleString("id-ID", {
       day: "numeric",
@@ -267,7 +267,7 @@ function PendaftarStatusBadge({ status }: { status: PendaftarStatus }) {
   );
 }
 
-/** Stat card — same visual language as the dashboard RecapStatCard. */
+/** Stat card, same visual language as the dashboard RecapStatCard. */
 function StatCard({
   icon: Icon,
   label,
@@ -302,7 +302,7 @@ function StatCard({
         >
           <Icon className="size-4" />
         </div>
-        <span className="text-[11px] sm:text-xs text-muted-foreground uppercase tracking-wider leading-tight">
+        <span className="text-[11px] sm:text-xs text-muted-foreground  leading-tight">
           {label}
         </span>
       </div>
@@ -367,7 +367,7 @@ export function AdminEventDetailModal({
   const [data, setData] = React.useState<EventDetailData | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  // Recharts ResponsiveContainer needs a client-side width — only render
+  // Recharts ResponsiveContainer needs a client-side width, only render
   // the chart after mount to avoid SSR/hydration width mismatch.
   const [mounted, setMounted] = React.useState(false);
 
@@ -429,7 +429,7 @@ export function AdminEventDetailModal({
     };
   }, [open, eventId, token, onClose]);
 
-  // Manual retry — re-runs the fetch by flipping a dummy state.
+  // Manual retry, re-runs the fetch by flipping a dummy state.
   const [retryNonce, setRetryNonce] = React.useState(0);
   const retry = React.useCallback(() => {
     setError(null);
@@ -499,7 +499,7 @@ export function AdminEventDetailModal({
               <div className="size-16 sm:size-20 rounded-xl overflow-hidden border border-border bg-muted shrink-0">
                 {data.event.fotoCover ? (
                   // Using a plain <img> because the cover lives in /public
-                  // and is fetched dynamically — next/image would need a
+                  // and is fetched dynamically, next/image would need a
                   // width/height or fill layout we don't have here.
                   <img
                     src={resolvePath(data.event.fotoCover)}

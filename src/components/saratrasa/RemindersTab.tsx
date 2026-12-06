@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * RemindersTab — Saratrasaa (Task 10-C)
+ * RemindersTab, Saratrasaa (Task 10-C)
  *
  * Event reminder dashboard for admins. Surfaces verified pendaftar whose
  * events are happening within the next 7 days, classified into H-1 / H-3 /
@@ -9,8 +9,8 @@
  * which generates a WhatsApp-style reminder message using a template.
  *
  * Layout:
- *   1. Stats cards (4): Total, H-1, H-3, H-7 — each with its own icon.
- *   2. Filter chips: All / H-1 / H-3 / H-7 — click to filter the table.
+ *   1. Stats cards (4): Total, H-1, H-3, H-7, each with its own icon.
+ *   2. Filter chips: All / H-1 / H-3 / H-7, click to filter the table.
  *   3. Reminders table: kode, nama, event, tanggal, days until, action button.
  *   4. Reminder dialog: loading → WhatsApp-style chat bubble → action buttons.
  *
@@ -73,7 +73,7 @@ import { ShimmerSkeleton } from "./Skeleton";
 import { NotificationDialog } from "./NotificationDialog";
 
 /* -------------------------------------------------------------------------- */
-/* Types — matches the /api/admin/reminders response shape                     */
+/* Types, matches the /api/admin/reminders response shape                     */
 /* -------------------------------------------------------------------------- */
 
 type ReminderType = "h-1" | "h-3" | "h-7";
@@ -130,7 +130,7 @@ interface ErrorResponse {
 /* -------------------------------------------------------------------------- */
 
 /** Normalize an Indonesian phone number for wa.me. Same logic as
- *  NotificationDialog — kept locally so this tab is self-contained. */
+ *  NotificationDialog, kept locally so this tab is self-contained. */
 function normalizeWaNumber(raw: string): string {
   if (!raw) return "";
   let s = raw.trim();
@@ -146,7 +146,7 @@ function normalizeWaNumber(raw: string): string {
 
 /** Format an ISO date (YYYY-MM-DD) as Indonesian "15 Maret 2025". */
 function formatTanggal(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   try {
     return new Date(iso).toLocaleDateString("id-ID", {
       day: "numeric",
@@ -183,7 +183,7 @@ const STAT_DEFS: StatCardDef[] = [
     label: "H-1",
     icon: AlarmClock,
     tone: "amber",
-    description: "Event besok — pengingat mendesak",
+    description: "Event besok, pengingat mendesak",
   },
   {
     key: "h-3",
@@ -277,7 +277,7 @@ function StatCard({
               {value}
             </p>
           )}
-          <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mt-1 text-xs font-semibold  text-muted-foreground">
             {def.label}
           </p>
         </div>
@@ -357,9 +357,9 @@ function EmptyReminders() {
 /* -------------------------------------------------------------------------- */
 
 interface RemindersTabProps {
-  /** Admin token — sent as X-Admin-Token on every fetch. */
+  /** Admin token, sent as X-Admin-Token on every fetch. */
   token: string;
-  /** Called when a fetch returns 401 (token expired) — parent logs out. */
+  /** Called when a fetch returns 401 (token expired), parent logs out. */
   onUnauthorized: () => void;
 }
 
@@ -462,7 +462,7 @@ export function RemindersTab({ token, onUnauthorized }: RemindersTabProps) {
   }
 
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-primary/5 via-background to-[var(--amber)]/5 p-4 sm:p-5 ring-1 ring-primary/10">
+    <div className="rounded-2xl bg-paper-2 p-4 sm:p-5 ring-1 ring-primary/10">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
@@ -557,7 +557,7 @@ export function RemindersTab({ token, onUnauthorized }: RemindersTabProps) {
         })}
       </div>
 
-      {/* Body — table / loading / empty / error */}
+      {/* Body, table / loading / empty / error */}
       {error ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 space-y-2">
           <div className="flex items-start gap-2">

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * ImageDropZone — reusable drag-and-drop file uploader (Task 11b).
+ * ImageDropZone, reusable drag-and-drop file uploader (Task 11b).
  *
  * Renders a dashed-border drop zone that accepts image/PDF files via click OR
  * drag-and-drop. Reads the file as a base64 data URL via FileReader and passes
@@ -15,7 +15,7 @@
  * The `value` prop accepts both:
  *   - a base64 data URL (from a new upload), e.g. "data:image/jpeg;base64,..."
  *   - a relative path string (from an existing record), e.g. "/uploads/cover-xxx.jpg"
- *     — resolved against window.location.origin for display.
+ *    , resolved against window.location.origin for display.
  *
  * Validation:
  *   - MIME type / extension must match the `accept` list (default JPG/PNG/PDF).

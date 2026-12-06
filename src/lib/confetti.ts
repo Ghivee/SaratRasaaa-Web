@@ -1,5 +1,5 @@
 /**
- * Confetti helper — fires a brief celebration burst when a pendaftar is
+ * Confetti helper, fires a brief celebration burst when a pendaftar is
  * verified in the admin panel.
  *
  * Implementation notes:
@@ -8,7 +8,7 @@
  *     burst, so there's no DOM pollution.
  *   - We use Saratrasaa brand colors: pink (#FF2D78), amber (#FFB100), and
  *     success green (#1F8A5F). No blue/purple.
- *   - Desktop-only — on touch devices we skip the burst (the brief notes
+ *   - Desktop-only, on touch devices we skip the burst (the brief notes
  *     mobile admins are usually in the field and the confetti could be
  *     distracting on a small screen). Detection is via `matchMedia("(pointer:
  *     coarse)")` + viewport width.
@@ -46,14 +46,14 @@ async function loadConfetti(): Promise<ConfettiFn | null> {
 /** Returns true if confetti should be skipped (mobile or reduced-motion). */
 function shouldSkip(): boolean {
   if (typeof window === "undefined") return true;
-  // Respect the user's motion preference — never confetti under reduced motion.
+  // Respect the user's motion preference, never confetti under reduced motion.
   if (
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
     return true;
   }
-  // Desktop only — skip on coarse pointers (touch) or narrow viewports.
+  // Desktop only, skip on coarse pointers (touch) or narrow viewports.
   if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
     return true;
   }
@@ -70,10 +70,10 @@ export async function fireVerifyConfetti(): Promise<void> {
   const confetti = await loadConfetti();
   if (!confetti) return;
 
-  // Brand palette — pink primary, amber accent, success green.
+  // Brand palette, pink primary, amber accent, success green.
   const colors = ["#FF2D78", "#FFB100", "#1F8A5F", "#FFD6E5"];
 
-  // Burst 1: a small centered spray from the top — the "primary" celebration.
+  // Burst 1: a small centered spray from the top, the "primary" celebration.
   confetti({
     particleCount: 70,
     spread: 70,

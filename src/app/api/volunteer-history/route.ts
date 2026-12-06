@@ -13,10 +13,10 @@ type PendaftarWithEvent = Prisma.PendaftarGetPayload<{
  *
  * Returns the FULL registration history for a volunteer identified by the
  * (kontak + otp) combination. Same IDOR-safe validation as
- * /api/cek-status — HP-only search is rejected. Enforced by
+ * /api/cek-status, HP-only search is rejected. Enforced by
  * `validateStatusLookup` from src/lib/security.ts (security fix #5).
  *
- * Rate limited: 10 req/min/IP (stricter than cek-status's 20/min — this
+ * Rate limited: 10 req/min/IP (stricter than cek-status's 20/min, this
  * endpoint returns more data per call, so brute-force attempts are more
  * dangerous).
  *
@@ -32,14 +32,14 @@ type PendaftarWithEvent = Prisma.PendaftarGetPayload<{
  *     ]
  *   }
  *
- * Response 400: invalid lookup query (HP-only, or missing params) — `error`
- * Response 404: no records found for this kontak + otp — `error`
- * Response 429: rate-limited — `error` + Retry-After header
+ * Response 400: invalid lookup query (HP-only, or missing params), `error`
+ * Response 404: no records found for this kontak + otp, `error`
+ * Response 429: rate-limited, `error` + Retry-After header
  * Response 500: unexpected server error
  */
 export async function GET(req: NextRequest) {
   try {
-    // Rate limit — 10 history lookups per IP per 60 seconds.
+    // Rate limit, 10 history lookups per IP per 60 seconds.
     // Stricter than cek-status (20/min) because this endpoint returns ALL
     // matching records, not a single one, so each request is "heavier".
     const ip = getClientIp(req) || "unknown";
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
       else if (r.status === "pending_payment") totalPending += 1;
       else if (r.status === "rejected") totalRejected += 1;
 
-      // Only count verified + pending participants toward total people —
+      // Only count verified + pending participants toward total people,
       // rejected registrations don't actually attend the event.
       if (r.status !== "rejected") {
         totalPeople += r.jumlahOrang;
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
 
     // Use the first record's nama (the most recent registration) as the
     // "display nama". This is the full nama (e.g. "Dewi Saraswati"), not
-    // just the prefix the user typed — friendlier greeting.
+    // just the prefix the user typed, friendlier greeting.
     const displayNama = records[0].nama;
 
     // firstEventDate / memberSince: YYYY-MM-DD of the earliest createdAt.

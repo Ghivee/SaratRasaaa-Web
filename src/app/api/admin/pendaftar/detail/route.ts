@@ -5,7 +5,7 @@ import { verifyAdminToken } from "@/lib/security";
 /**
  * GET /api/admin/pendaftar/detail?kode=<kodeReferensi>
  *
- * Returns full detail for a single pendaftar — used by the admin
+ * Returns full detail for a single pendaftar, used by the admin
  * pendaftar detail modal. Includes the full event info and the
  * bukti transfer URL (resolved to a full path).
  *

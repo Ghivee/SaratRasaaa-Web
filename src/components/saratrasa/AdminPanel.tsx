@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * AdminPanel — Saratrasaa (brief §4.4)
+ * AdminPanel, Saratrasaa (brief §4.4)
  *
  * Two-layer component implementing security fix #2:
  *   - The admin token NEVER lives in the JS bundle. The admin TYPES it into a
@@ -11,8 +11,8 @@
  *     header (see `adminFetch` below). Clicking "Keluar" wipes the token from
  *     both state and cookie.
  *
- *   Layer 1 — Token gate (centered card, password input).
- *   Layer 2 — Admin dashboard (Tabs: Dashboard + Kelola Event +
+ *   Layer 1, Token gate (centered card, password input).
+ *   Layer 2, Admin dashboard (Tabs: Dashboard + Kelola Event +
  *            Pendaftar + Dokumentasi History + Webhook Logs).
  *
  * Enhancements:
@@ -22,7 +22,7 @@
  *   - New Webhook Logs tab: read-only table of recent webhook deliveries
  *     from the third-party mutation service (signature/IP/kode/reason).
  *
- * Function over form per brief §4.4 ("Tidak perlu seindah halaman publik —
+ * Function over form per brief §4.4 ("Tidak perlu seindah halaman publik,
  * prioritas kegunaan"), but still on-brand (Saratrasaa pink, no indigo/blue).
  */
 
@@ -42,6 +42,7 @@ import {
   Calendar,
   MapPin,
   Users,
+  MessageSquare,
   Clock,
   CheckCircle,
   Wallet,
@@ -82,7 +83,7 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 
-// Recharts is installed at v2.15.4 — fully client-side via ResponsiveContainer.
+// Recharts is installed at v2.15.4, fully client-side via ResponsiveContainer.
 // We gate the chart render behind a `mounted` state (set in useEffect) to
 // avoid any SSR/hydration width mismatch from ResponsiveContainer.
 import {
@@ -166,19 +167,19 @@ import { PhotoLightbox } from "./PhotoLightbox";
 interface AdminPanelProps {
   /**
    * The URL secret that granted access to this page (already validated
-   * server-side via ?admin=<secret>). Kept for context only — the actual
+   * server-side via ?admin=<secret>). Kept for context only, the actual
    * auth is the typed token. NOT sent to any API.
    */
   urlSecret: string;
 }
 
 const MAX_PHOTOS = 10;
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB — matches server-side validateUpload
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB, matches server-side validateUpload
 const MAX_RECAP_LEN = 2000;
 const MAX_REJECT_CATATAN = 500; // matches server-side catatanAdmin slice in /api/admin/pendaftar
 
 /* ------------------------------------------------------------------ */
-/* Cookie helpers — persist admin token across page refreshes          */
+/* Cookie helpers, persist admin token across page refreshes          */
 /* ------------------------------------------------------------------ */
 const ADMIN_COOKIE_NAME = "saratrasaa-admin-token";
 const ADMIN_COOKIE_MAX_AGE = 3600; // 1 hour
@@ -198,7 +199,7 @@ function deleteCookie(name: string): void {
 }
 
 /**
- * Inline fetch helper — every admin API call carries the X-Admin-Token header
+ * Inline fetch helper, every admin API call carries the X-Admin-Token header
  * sourced from React state (typed by the admin each session). The token NEVER
  * lives in the JS bundle, localStorage, or a cookie. (Security fix #2.)
  */
@@ -224,7 +225,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-/** Status-aware badge — pink for active, amber for upcoming, muted for closed. */
+/** Status-aware badge, pink for active, amber for upcoming, muted for closed. */
 function StatusBadge({ status }: { status: AdminEventItem["status"] }) {
   const label =
     status === "active" ? "Active" : status === "upcoming" ? "Upcoming" : "Closed";
@@ -252,7 +253,7 @@ interface DashboardStats {
     total: number;
   };
   revenue: number;
-  /** Distinct kontak count across all pendaftar — proxy for unique relawan. */
+  /** Distinct kontak count across all pendaftar, proxy for unique relawan. */
   totalUniqueRelawan: number;
   /** Average pendaftar per event (total pendaftar / total events), 1 decimal. */
   avgPendaftarPerEvent: number;
@@ -302,10 +303,11 @@ interface AdminPendaftarItem {
   verifiedAt: string | null;
   buktiTransfer: string | null;
   event: { judul: string; tanggal: string; lokasi: string };
+  peserta?: { namaPanggilan: string }[];
 }
 
 /**
- * Full pendaftar detail — matches /api/admin/pendaftar/detail response.
+ * Full pendaftar detail, matches /api/admin/pendaftar/detail response.
  * Adds hargaDasar, catatanAdmin, and a fuller event object vs AdminPendaftarItem.
  */
 interface PendaftarDetailData {
@@ -341,7 +343,7 @@ interface PendaftarDetailData {
   }[];
 }
 
-/** One row in the check-in recent list — matches /api/admin/check-in/recent. */
+/** One row in the check-in recent list, matches /api/admin/check-in/recent. */
 interface CheckInRecentItem {
   id: string;
   kodeReferensi: string;
@@ -355,7 +357,7 @@ interface CheckInRecentItem {
   checkedInAt: string;
 }
 
-/** Aggregated check-in stats — matches /api/admin/check-in/stats. */
+/** Aggregated check-in stats, matches /api/admin/check-in/stats. */
 interface CheckInStatsData {
   totalCheckedIn: number;
   totalToday: number;
@@ -395,7 +397,7 @@ function formatDateTime(iso: string): string {
   }
 }
 
-/** Status badge for a pendaftar row — amber/green/red per spec. */
+/** Status badge for a pendaftar row, amber/green/red per spec. */
 function PendaftarStatusBadge({ status }: { status: PendaftarStatus }) {
   if (status === "verified") {
     return (
@@ -418,7 +420,7 @@ function PendaftarStatusBadge({ status }: { status: PendaftarStatus }) {
   );
 }
 
-/** Chart data point — matches /api/admin/chart-data series entry shape. */
+/** Chart data point, matches /api/admin/chart-data series entry shape. */
 interface ChartDataPoint {
   date: string; // YYYY-MM-DD
   pending: number;
@@ -428,7 +430,7 @@ interface ChartDataPoint {
   volunteers: number;
 }
 
-/** Webhook log entry — matches /api/admin/webhook-logs response shape. */
+/** Webhook log entry, matches /api/admin/webhook-logs response shape. */
 interface WebhookLogItem {
   id: number;
   receivedAt: string;
@@ -454,7 +456,7 @@ const WEBHOOK_REASON_LABELS: Record<string, string> = {
 /** Color-coded badge for a webhook outcome reason. */
 function WebhookReasonBadge({ reason }: { reason: string | null }) {
   if (!reason) {
-    return <span className="text-muted-foreground">—</span>;
+    return <span className="text-muted-foreground">-</span>;
   }
   const label = WEBHOOK_REASON_LABELS[reason] || reason;
   const cls =
@@ -486,13 +488,13 @@ function formatWaktuWebhook(iso: string): string {
 }
 
 function extractTrxId(rawPayload: string | null): string {
-  if (!rawPayload) return "—";
+  if (!rawPayload) return "-";
   try {
     const data = JSON.parse(rawPayload);
     const trxId = data.trx_id || data.trxId || data.transaction_id || data.transactionId || data.id;
-    return trxId ? String(trxId) : "—";
+    return trxId ? String(trxId) : "-";
   } catch {
-    return "—";
+    return "-";
   }
 }
 
@@ -524,7 +526,7 @@ function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: "easeOut" }}
       whileHover={{ scale: 1.03, y: -2 }}
-      className="bg-card rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow cursor-default"
+      className="bg-card rounded-xl p-4 border border-border"
     >
       <div className="flex items-center justify-between gap-2">
         <div
@@ -537,8 +539,7 @@ function StatCard({
         </div>
         {pulse ? (
           <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber opacity-75" />
-            <span className="relative inline-flex size-2 rounded-full bg-amber" />
+                        <span className="relative inline-flex size-2 rounded-full bg-amber" />
           </span>
         ) : null}
       </div>
@@ -677,7 +678,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
 
   // ----- Event form state (Tab 1 right side) -----
   // `form.fotoCover` holds the cover state directly (null | path | data URL),
-  // so we no longer need a separate coverFile File object — the ImageDropZone
+  // so we no longer need a separate coverFile File object, the ImageDropZone
   // component reads the file into a base64 data URL for us.
   const [form, setForm] = React.useState({ ...EMPTY_FORM });
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -701,9 +702,10 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
       const event = events.find((e) => e.id === selectedHistoryEventId);
       if (event) {
         setRecap(event.recap || "");
-        const parsedPhotos = typeof event.fotoDok === "string"
-          ? (event.fotoDok ? event.fotoDok.split(",").map(s => s.trim()).filter(Boolean) : [])
-          : (Array.isArray(event.fotoDok) ? event.fotoDok : []);
+        const rawDok = event.fotoDok as unknown;
+        const parsedPhotos = typeof rawDok === "string"
+          ? (rawDok ? rawDok.split(",").map(s => s.trim()).filter(Boolean) : [])
+          : (Array.isArray(rawDok) ? (rawDok as string[]) : []);
         setExistingDokFotos(parsedPhotos);
       }
     } else {
@@ -712,7 +714,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
     }
   }, [selectedHistoryEventId, events]);
 
-  // ----- Recap modal state (Tab 2 — Dokumentasi History) -----
+  // ----- Recap modal state (Tab 2, Dokumentasi History) -----
   // When non-null, the RecapModal is open for that event id. The modal
   // fetches its own data from /api/admin/event/recap using the admin token.
   const [recapEventId, setRecapEventId] = React.useState<string | null>(null);
@@ -721,21 +723,21 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   const [dashboardStats, setDashboardStats] = React.useState<DashboardStats | null>(null);
   const [dashboardLoading, setDashboardLoading] = React.useState(false);
 
-  // ----- Status distribution state (Dashboard tab — donut chart) -----
+  // ----- Status distribution state (Dashboard tab, donut chart) -----
   const [statusDistribution, setStatusDistribution] = React.useState<
     StatusDistributionSlice[]
   >([]);
   const [statusDistributionLoading, setStatusDistributionLoading] =
     React.useState(false);
 
-  // ----- Event performance state (Dashboard tab — leaderboard) -----
+  // ----- Event performance state (Dashboard tab, leaderboard) -----
   const [eventPerformance, setEventPerformance] = React.useState<
     EventPerformanceRow[]
   >([]);
   const [eventPerformanceLoading, setEventPerformanceLoading] =
     React.useState(false);
 
-  // ----- "Last updated" timestamp — refreshed whenever stats are re-fetched. -----
+  // ----- "Last updated" timestamp, refreshed whenever stats are re-fetched. -----
   const [lastUpdated, setLastUpdated] = React.useState<Date | null>(null);
 
   // ----- Pendaftar management state (Tab: Pendaftar) -----
@@ -834,7 +836,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
 
   // ----- Webhook log filters (Webhook Logs tab) -----
   // whFilterReason "" = all; values match WEBHOOK_REASON_LABELS keys.
-  // whFilterDays "7" | "30" | "90" | "all" — "all" disables the date filter.
+  // whFilterDays "7" | "30" | "90" | "all", "all" disables the date filter.
   const [whFilterReason, setWhFilterReason] = React.useState<string>("");
   const [whFilterDays, setWhFilterDays] = React.useState<string>("7");
 
@@ -844,7 +846,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   );
 
   /**
-   * Client-side filter on webhook logs — by reason + date range. The API
+   * Client-side filter on webhook logs, by reason + date range. The API
    * returns up to 50 logs, so client-side filtering is fine.
    */
   const filteredWebhookLogs = React.useMemo(() => {
@@ -1053,7 +1055,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Fetch events — on Layer 2 mount + when Tab 1 regains focus         */
+  /* Fetch events, on Layer 2 mount + when Tab 1 regains focus         */
   /* ------------------------------------------------------------------ */
   const fetchEvents = React.useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -1117,7 +1119,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
 
   React.useEffect(() => {
     const controller = new AbortController();
-    // Events list also feeds the Pendaftar, Keuangan, and History tabs — fetch on these.
+    // Events list also feeds the Pendaftar, Keuangan, and History tabs, fetch on these.
     if (token && (activeTab === "events" || activeTab === "pendaftar" || activeTab === "keuangan" || activeTab === "history")) {
       void fetchEvents(controller.signal);
     }
@@ -1125,7 +1127,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }, [token, activeTab, fetchEvents]);
 
   /* ------------------------------------------------------------------ */
-  /* Fetch dashboard stats — on Layer 2 mount + when Dashboard is active */
+  /* Fetch dashboard stats, on Layer 2 mount + when Dashboard is active */
   /* ------------------------------------------------------------------ */
   const fetchStats = React.useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -1164,7 +1166,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }, [token, activeTab, fetchStats]);
 
   /* ------------------------------------------------------------------ */
-  /* Fetch status distribution — for the donut chart                     */
+  /* Fetch status distribution, for the donut chart                     */
   /* ------------------------------------------------------------------ */
   const fetchStatusDistribution = React.useCallback(async () => {
     if (!token) return;
@@ -1241,7 +1243,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
     }
   }, [token, activeTab, fetchEventPerformance]);
 
-  /** Refresh every dashboard section at once — wired to the top-right button. */
+  /** Refresh every dashboard section at once, wired to the top-right button. */
   function refreshDashboard() {
     void fetchStats();
     void fetchChartData();
@@ -1250,7 +1252,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Fetch chart data — alongside the dashboard stats                    */
+  /* Fetch chart data, alongside the dashboard stats                    */
   /* ------------------------------------------------------------------ */
   const fetchChartData = React.useCallback(async () => {
     if (!token) return;
@@ -1298,7 +1300,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   );
 
   /* ------------------------------------------------------------------ */
-  /* Fetch pendaftar list — on tab focus + whenever filters change      */
+  /* Fetch pendaftar list, on tab focus + whenever filters change      */
   /* ------------------------------------------------------------------ */
   const fetchPendaftar = React.useCallback(async () => {
     if (!token) return;
@@ -1339,7 +1341,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }, [token, activeTab, fetchPendaftar]);
 
   /* ------------------------------------------------------------------ */
-  /* Fetch webhook logs — on tab focus                                  */
+  /* Fetch webhook logs, on tab focus                                  */
   /* ------------------------------------------------------------------ */
   const fetchWebhookLogs = React.useCallback(async () => {
     if (!token) return;
@@ -1376,7 +1378,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }, [token, activeTab, fetchWebhookLogs]);
 
   /* ------------------------------------------------------------------ */
-  /* Fetch check-in recent + stats — on "Check-in" tab focus             */
+  /* Fetch check-in recent + stats, on "Check-in" tab focus             */
   /* ------------------------------------------------------------------ */
   const fetchCheckInRecent = React.useCallback(async () => {
     if (!token) return;
@@ -1464,7 +1466,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Export CSV — GET /api/admin/pendaftar/export (blob download)       */
+  /* Export CSV, GET /api/admin/pendaftar/export (blob download)       */
   /* ------------------------------------------------------------------ */
   async function handleExportCsv() {
     if (!token) return;
@@ -1514,7 +1516,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Verify / reject — POST /api/admin/pendaftar                         */
+  /* Verify / reject, POST /api/admin/pendaftar                         */
   /* ------------------------------------------------------------------ */
   async function postPendaftarAction(
     kodeReferensi: string,
@@ -1554,7 +1556,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
       toast.success(
         action === "verify" ? "Pendaftar diverifikasi." : "Pendaftar ditolak.",
       );
-      // Confetti celebration on successful verification — desktop only
+      // Confetti celebration on successful verification, desktop only
       // (mobile admins are usually in the field; the confetti could be
       // distracting on a small screen). Respects prefers-reduced-motion.
       if (action === "verify") {
@@ -1579,7 +1581,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Bulk verify / reject — POST /api/admin/pendaftar/bulk              */
+  /* Bulk verify / reject, POST /api/admin/pendaftar/bulk              */
   /* ------------------------------------------------------------------ */
   async function postBulkPendaftarAction(
     action: "verify" | "reject",
@@ -1622,10 +1624,10 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
         failed: string[];
       };
 
-      // Toast feedback — distinguish "all succeeded" vs "some skipped".
+      // Toast feedback, distinguish "all succeeded" vs "some skipped".
       if (data.updated === 0) {
         toast.error(
-          "Tidak ada pendaftar yang diperbarui — semua sudah bukan pending.",
+          "Tidak ada pendaftar yang diperbarui, semua sudah bukan pending.",
         );
       } else if (data.failed.length > 0) {
         toast.warning(
@@ -1650,10 +1652,10 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
     }
   }
 
-  /** Bulk verify handler — guards against non-pending selections. */
+  /** Bulk verify handler, guards against non-pending selections. */
   async function handleBulkVerify() {
     if (selectedKodes.size === 0) return;
-    // Filter to just pending ones — warn if any selected are not eligible.
+    // Filter to just pending ones, warn if any selected are not eligible.
     const byKode = new Map(pendaftarList.map((p) => [p.kodeReferensi, p]));
     const eligible: string[] = [];
     let skipped = 0;
@@ -1696,7 +1698,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
     setBulkRejectOpen(true);
   }
 
-  /** Confirm bulk reject — fires the API call. */
+  /** Confirm bulk reject, fires the API call. */
   async function confirmBulkReject() {
     if (selectedKodes.size === 0) {
       setBulkRejectOpen(false);
@@ -1717,7 +1719,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Fetch pendaftar detail — GET /api/admin/pendaftar/detail           */
+  /* Fetch pendaftar detail, GET /api/admin/pendaftar/detail           */
   /* ------------------------------------------------------------------ */
   async function fetchPendaftarDetail(kode: string) {
     if (!token) return;
@@ -1754,7 +1756,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Tab 1 — Event form handlers                                        */
+  /* Tab 1, Event form handlers                                        */
   /* ------------------------------------------------------------------ */
   function resetForm() {
     setForm({ ...EMPTY_FORM });
@@ -1802,7 +1804,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
       // The ImageDropZone already validated + base64-encoded any new upload
       // into form.fotoCover. We forward it to the server only when it's a
       // fresh data: URL. A path string means the existing cover is unchanged
-      // (the server already has it), and null means the user cleared it —
+      // (the server already has it), and null means the user cleared it,
       // in either case we omit fotoCover from the body, so the server keeps
       // the existing value (clearing a cover isn't currently supported by
       // the API, matching the previous behaviour).
@@ -1883,7 +1885,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Tab 2 — History photo handlers                                     */
+  /* Tab 2, History photo handlers                                     */
   /* ------------------------------------------------------------------ */
   function handleHistoryFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
@@ -1892,7 +1894,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
     const accepted: File[] = [];
     for (const f of files) {
       if (f.size > MAX_PHOTO_BYTES) {
-        toast.error(`"${f.name}" melebihi 2MB — dilewati.`);
+        toast.error(`"${f.name}" melebihi 2MB, dilewati.`);
         continue;
       }
       accepted.push(f);
@@ -2052,325 +2054,277 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* RENDER — Layer 1: Token gate                                       */
+  /* RENDER, Layer 1: Token gate                                       */
   /* ------------------------------------------------------------------ */
   if (!token) {
     return (
-      <div className="min-h-screen bg-pink-soft/30 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="w-full max-w-md"
-        >
-          <Card className="shadow-lg">
-            <CardHeader className="text-center items-center gap-3">
-              <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-pink-soft">
-                <ShieldCheck className="size-7 text-pink-primary" />
-              </div>
-              <CardTitle className="font-display text-2xl">
-                Panel Pengelola Saratrasaa
-              </CardTitle>
-              <CardDescription>
-                URL rahasia terverifikasi. Sekarang masukkan token admin untuk mengelola event dan dokumentasi.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleTokenSubmit} className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="admin-token">Token admin</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                    <Input
-                      id="admin-token"
-                      type="password"
-                      placeholder="Token admin"
-                      autoComplete="off"
-                      value={tokenDraft}
-                      onChange={(e) => setTokenDraft(e.target.value)}
-                      className="pl-9"
-                      autoFocus
-                    />
-                  </div>
-                </div>
-                <Button type="submit" disabled={isVerifyingToken} className="bg-pink-primary hover:bg-pink-primary/90">
-                  {isVerifyingToken ? <Loader2 className="size-4 animate-spin" /> : "Masuk"}
-                </Button>
-                <p className="text-xs text-muted-foreground text-center mt-1">
-                  Token disimpan di cookie (1 jam). Klik "Keluar" untuk menghapus.
-                </p>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+      <div className="grid min-h-screen bg-paper lg:grid-cols-2">
+        <div className="hidden flex-col justify-between bg-wine p-10 text-[#F3DDE5] lg:flex">
+          <div className="flex items-center gap-2.5">
+            <img src="/saratrasa.png" alt="" width={32} height={32} className="size-8 rounded-full" />
+            <span className="font-display text-xl text-white">SaratRasaaa</span>
+          </div>
+          <p className="max-w-md font-display text-4xl leading-tight text-white">
+            Ruang panitia untuk mengurus event, pendaftar, dan check-in.
+          </p>
+          <p className="text-sm text-[#E9C9D4]">Sesi berakhir otomatis setelah 1 jam tanpa perlu keluar manual.</p>
+        </div>
+        <div className="flex items-center justify-center p-6">
+          <form onSubmit={handleTokenSubmit} className="w-full max-w-sm">
+            <h1 className="font-display text-3xl text-ink">Masuk panel panitia</h1>
+            <p className="mt-2 text-sm text-ink-soft">Tautan rahasia sudah terverifikasi. Masukkan token admin untuk melanjutkan.</p>
+            <div className="mt-8 space-y-2">
+              <Label htmlFor="admin-token">Token admin</Label>
+              <Input
+                id="admin-token"
+                type="password"
+                autoComplete="current-password"
+                value={tokenDraft}
+                onChange={(e) => setTokenDraft(e.target.value)}
+                className="h-12"
+                autoFocus
+              />
+            </div>
+            <Button type="submit" size="lg" disabled={isVerifyingToken || !tokenDraft} className="mt-5 w-full">
+              {isVerifyingToken && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {isVerifyingToken ? "Memeriksa token" : "Masuk"}
+            </Button>
+            <p className="mt-4 text-xs text-ink-soft">
+              Token tersimpan di peramban ini selama 1 jam. Pakai tombol Keluar di perangkat bersama.
+            </p>
+          </form>
+        </div>
       </div>
     );
   }
 
   /* ------------------------------------------------------------------ */
-  /* RENDER — Layer 2: Admin dashboard                                  */
+  /* RENDER, Layer 2: Admin dashboard                                  */
   /* ------------------------------------------------------------------ */
+  type TabKey = typeof activeTab;
+  const NAV_GROUPS: { label: string; items: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] }[] = [
+    {
+      label: "Hari ini",
+      items: [
+        { key: "dashboard", label: "Ringkasan", icon: BarChart3 },
+        { key: "checkin", label: "Check-in", icon: QrCode },
+      ],
+    },
+    {
+      label: "Pendaftaran",
+      items: [
+        { key: "pendaftar", label: "Pendaftar", icon: Users, badge: dashboardStats?.pendaftar.pending },
+        { key: "webhook", label: "Riwayat pembayaran", icon: Wallet },
+        { key: "reminders", label: "Pengingat WhatsApp", icon: Bell },
+      ],
+    },
+    {
+      label: "Konten & kas",
+      items: [
+        { key: "events", label: "Kelola event", icon: Calendar },
+        { key: "history", label: "Dokumentasi", icon: ImageIcon },
+        { key: "testimoni", label: "Testimoni", icon: MessageSquare },
+        { key: "keuangan", label: "Keuangan", icon: Wallet },
+      ],
+    },
+  ];
+  const allNav = NAV_GROUPS.flatMap((g) => g.items);
+  const currentNav = allNav.find((n) => n.key === activeTab);
+
+  const navList = (onPick?: () => void) => (
+    <nav aria-label="Menu panel" className="space-y-6">
+      {NAV_GROUPS.map((g) => (
+        <div key={g.label}>
+          <p className="px-3 text-xs font-medium text-[#CFA9B7]">{g.label}</p>
+          <ul className="mt-1.5 space-y-0.5">
+            {g.items.map((it) => {
+              const active = activeTab === it.key;
+              const Icon = it.icon;
+              return (
+                <li key={it.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(it.key);
+                      window.history.replaceState(null, "", `#${it.key}`);
+                      onPick?.();
+                    }}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[0.92rem] transition-colors",
+                      active ? "bg-white font-semibold text-wine" : "text-[#F3DDE5] hover:bg-wine-2 hover:text-white",
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden />
+                    <span className="flex-1">{it.label}</span>
+                    {!!it.badge && it.badge > 0 && (
+                      <span className={cn("rounded-full px-2 py-0.5 font-mono text-xs", active ? "bg-primary text-white" : "bg-[#F48FB1] text-wine")}>
+                        {it.badge}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-pink-soft/20">
-      {/* Top bar */}
-      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
-        <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-5 text-pink-primary" />
-            <span className="font-display font-semibold">Panel Pengelola</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="outline" className="gap-1.5 font-mono bg-background text-muted-foreground">
-              <Clock className="size-3.5" />
-              {timeLeft}
-            </Badge>
-            <Button variant="outline" size="sm" onClick={() => setLogoutDialog(true)}>
-              <LogOut className="size-4" />
-              Keluar
-            </Button>
+    <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[16rem_1fr]">
+      {/* Sidebar desktop */}
+      <aside className="sticky top-0 hidden h-screen flex-col bg-wine px-3 py-5 lg:flex">
+        <div className="flex items-center gap-2.5 px-3">
+          <img src="/saratrasa.png" alt="" width={28} height={28} className="size-7 rounded-full" />
+          <div className="leading-tight">
+            <p className="font-display text-lg text-white">SaratRasaaa</p>
+            <p className="text-xs text-[#CFA9B7]">Panel panitia</p>
           </div>
         </div>
-      </header>
+        <div className="mt-8 flex-1 overflow-y-auto">{navList()}</div>
+        <div className="mt-4 border-t border-[#5A2236] px-3 pt-4">
+          <p className="text-xs text-[#CFA9B7]">
+            Sesi berakhir dalam <span className="font-mono text-white">{timeLeft}</span>
+          </p>
+          <button
+            type="button"
+            onClick={() => setLogoutDialog(true)}
+            className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-md text-sm text-[#F3DDE5] hover:text-white"
+          >
+            <LogOut className="size-4" aria-hidden /> Keluar
+          </button>
+        </div>
+      </aside>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) =>
-            setActiveTab(
-              v as
-              | "dashboard"
-              | "events"
-              | "pendaftar"
-              | "keuangan"
-              | "history"
-              | "webhook"
-              | "checkin"
-              | "reminders"
-              | "testimoni"
-            )
-          }
-        >
-          <div className="w-full mb-4">
-            <TabsList className="hidden md:flex flex-wrap w-full justify-start h-auto gap-1 p-1">
-              <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-              <TabsTrigger value="events">Kelola Event</TabsTrigger>
-              <TabsTrigger value="pendaftar">Pendaftar</TabsTrigger>
-              <TabsTrigger value="testimoni">Testimoni</TabsTrigger>
-              <TabsTrigger value="history">Dokumentasi History</TabsTrigger>
-              <TabsTrigger value="webhook">Payment History</TabsTrigger>
-              <TabsTrigger value="checkin" className="gap-1.5">
-                <QrCode className="size-3.5" />
-                Check-in
-              </TabsTrigger>
-              <TabsTrigger value="keuangan" className="gap-1.5">
-                <Wallet className="size-3.5" />
-                Keuangan
-              </TabsTrigger>
-              <TabsTrigger value="reminders" className="gap-1.5">
-                <Bell className="size-3.5" />
-                Pengingat
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Mobile Nav via floating Sheet */}
-            <div className="md:hidden fixed bottom-6 right-6 z-50">
+      <div className="min-w-0">
+        {/* Bar atas: judul halaman + menu HP */}
+        <header className="sticky top-0 z-30 border-b border-line bg-paper/95 supports-[backdrop-filter]:bg-paper/80 supports-[backdrop-filter]:backdrop-blur-md">
+          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex items-center gap-2">
               <Sheet>
                 <SheetTrigger asChild>
-                  <Button size="icon" className="rounded-full shadow-2xl size-14 bg-pink-primary hover:bg-pink-primary/90 text-white border-2 border-white/20">
-                    <Menu className="size-6" />
+                  <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Buka menu panel">
+                    <Menu className="size-5" aria-hidden />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="bottom" className="rounded-t-[2rem] max-h-[85vh] overflow-y-auto px-6 pb-8 pt-4 border-t border-border/40 shadow-2xl bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/80">
-                  <SheetHeader className="mb-6 text-left">
-                    <SheetTitle className="text-xl font-display text-ink">Menu Navigasi</SheetTitle>
+                <SheetContent side="left" className="w-72 border-none bg-wine p-3 pt-5 text-[#F3DDE5]">
+                  <SheetHeader className="px-3 text-left">
+                    <SheetTitle className="font-display text-lg text-white">Panel panitia</SheetTitle>
                   </SheetHeader>
-                  <div className="flex flex-col w-full h-auto bg-transparent gap-2 p-0 items-stretch">
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("dashboard")}
-                        className={cn("w-full text-left py-3 px-4 text-base rounded-xl transition-all border", activeTab === "dashboard" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        Dashboard
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("events")}
-                        className={cn("w-full text-left py-3 px-4 text-base rounded-xl transition-all border", activeTab === "events" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        Kelola Event
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("pendaftar")}
-                        className={cn("w-full text-left py-3 px-4 text-base rounded-xl transition-all border", activeTab === "pendaftar" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        Pendaftar
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("testimoni")}
-                        className={cn("w-full text-left py-3 px-4 text-base rounded-xl transition-all border", activeTab === "testimoni" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        Testimoni
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("history")}
-                        className={cn("w-full text-left py-3 px-4 text-base rounded-xl transition-all border", activeTab === "history" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        Dokumentasi History
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("webhook")}
-                        className={cn("w-full text-left py-3 px-4 text-base rounded-xl transition-all border", activeTab === "webhook" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        Payment History
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("checkin")}
-                        className={cn("w-full flex items-center text-left py-3 px-4 text-base rounded-xl transition-all border gap-2", activeTab === "checkin" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        <QrCode className="size-4" /> Check-in
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("keuangan")}
-                        className={cn("w-full flex items-center text-left py-3 px-4 text-base rounded-xl transition-all border gap-2", activeTab === "keuangan" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        <Wallet className="size-4" /> Keuangan
-                      </button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <button
-                        onClick={() => setActiveTab("reminders")}
-                        className={cn("w-full flex items-center text-left py-3 px-4 text-base rounded-xl transition-all border gap-2", activeTab === "reminders" ? "bg-primary/10 text-primary border-primary/20 font-semibold" : "border-transparent hover:bg-secondary/50")}
-                      >
-                        <Bell className="size-4" /> Pengingat
-                      </button>
-                    </SheetClose>
+                  <div className="mt-4 overflow-y-auto">
+                    {NAV_GROUPS.length > 0 && (
+                      <SheetClose asChild>
+                        <div>{navList()}</div>
+                      </SheetClose>
+                    )}
                   </div>
                 </SheetContent>
               </Sheet>
+              <h1 className="font-display text-xl text-ink">{currentNav?.label ?? "Ringkasan"}</h1>
+            </div>
+            <div className="flex items-center gap-2 lg:hidden">
+              <span className="font-mono text-xs text-ink-soft" aria-label="Sisa waktu sesi">{timeLeft}</span>
+              <Button variant="outline" size="sm" onClick={() => setLogoutDialog(true)}>
+                Keluar
+              </Button>
             </div>
           </div>
+        </header>
 
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)}>
           {/* ------------------------------ Dashboard ------------------------------ */}
-          <TabsContent value="dashboard" className="mt-4">
-            {/* Subtle gradient backdrop so the dashboard reads as its own zone. */}
-            <div className="rounded-2xl bg-gradient-to-br from-pink-soft/40 via-background to-amber/5 p-4 sm:p-5 ring-1 ring-pink-soft/40">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="font-display text-xl text-ink">Dashboard</h2>
-                  <p className="text-sm text-muted-foreground">
-                    Ringkasan aktivitas Saratrasaa.
-                  </p>
+          <TabsContent value="dashboard" className="mt-0">
+            <div>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-ink-soft">
+                  {lastUpdated
+                    ? `Diperbarui ${lastUpdated.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+                    : "Memuat data terbaru"}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshDashboard}
+                  disabled={dashboardLoading || chartLoading || statusDistributionLoading || eventPerformanceLoading}
+                >
+                  <RefreshCw
+                    className={cn(
+                      "size-4",
+                      (dashboardLoading || chartLoading || statusDistributionLoading || eventPerformanceLoading) && "animate-spin",
+                    )}
+                    aria-hidden
+                  />
+                  Muat ulang
+                </Button>
+              </div>
+
+              {dashboardLoading && !dashboardStats ? (
+                <div className="mb-6 grid gap-4 lg:grid-cols-[1.1fr_1.9fr]" aria-busy="true" aria-label="Memuat ringkasan">
+                  <Skeleton className="h-40 rounded-xl" />
+                  <Skeleton className="h-40 rounded-xl" />
                 </div>
-                <div className="flex items-center gap-3">
-                  {lastUpdated ? (
-                    <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
-                      <Clock className="size-3" />
-                      Update: {lastUpdated.toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                      })}
-                    </span>
-                  ) : null}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={refreshDashboard}
-                    disabled={
-                      dashboardLoading ||
-                      chartLoading ||
-                      statusDistributionLoading ||
-                      eventPerformanceLoading
-                    }
+              ) : dashboardStats ? (
+                <div className="mb-6 grid gap-4 lg:grid-cols-[1.1fr_1.9fr]">
+                  {/* Satu fokus: apa yang perlu ditindaklanjuti panitia sekarang */}
+                  <div
+                    className={cn(
+                      "flex flex-col justify-between rounded-xl p-5",
+                      dashboardStats.pendaftar.pending > 0 ? "bg-wine text-[#F3DDE5]" : "border border-line bg-card",
+                    )}
                   >
-                    <RefreshCw
-                      className={cn(
-                        "size-4",
-                        (dashboardLoading ||
-                          chartLoading ||
-                          statusDistributionLoading ||
-                          eventPerformanceLoading) &&
-                        "animate-spin",
-                      )}
-                    />
-                    Refresh
+                    <div>
+                      <p className={cn("text-sm", dashboardStats.pendaftar.pending > 0 ? "text-[#E9C9D4]" : "text-ink-soft")}>
+                        Menunggu pembayaran
+                      </p>
+                      <p className={cn("mt-1 font-display text-5xl", dashboardStats.pendaftar.pending > 0 ? "text-white" : "text-ink")}>
+                        {dashboardStats.pendaftar.pending}
+                      </p>
+                      <p className={cn("mt-1 text-sm", dashboardStats.pendaftar.pending > 0 ? "text-[#E9C9D4]" : "text-ink-soft")}>
+                        {dashboardStats.pendaftar.pending > 0
+                          ? "Pendaftaran ini memegang kuota sampai dibayar atau kedaluwarsa."
+                          : "Tidak ada pembayaran yang tertunda."}
+                      </p>
+                    </div>
+                    {dashboardStats.pendaftar.pending > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendaftarFilters((f) => ({ ...f, status: "pending_payment" }));
+                          setActiveTab("pendaftar");
+                        }}
+                        className="mt-4 inline-flex h-11 w-fit items-center rounded-md bg-white px-4 text-sm font-semibold text-wine hover:bg-[#FBE7EE]"
+                      >
+                        Tinjau pendaftar pending
+                      </button>
+                    )}
+                  </div>
+
+                  <dl className="grid grid-cols-2 content-start divide-line rounded-xl border border-line bg-card sm:grid-cols-4 sm:divide-x">
+                    {[
+                      { label: "Pendapatan tiket", value: formatIDR(dashboardStats.revenue), hint: "dari pendaftar lunas" },
+                      { label: "Pendaftar lunas", value: String(dashboardStats.pendaftar.verified), hint: "semua event" },
+                      { label: "Relawan unik", value: String(dashboardStats.totalUniqueRelawan), hint: "per nomor WhatsApp" },
+                      { label: "Konversi bayar", value: `${dashboardStats.conversionRate}%`, hint: "pendaftar yang lunas" },
+                    ].map((m) => (
+                      <div key={m.label} className="p-5">
+                        <dt className="text-sm text-ink-soft">{m.label}</dt>
+                        <dd className="mt-2 break-words font-mono text-xl font-semibold text-ink xl:text-2xl">{m.value}</dd>
+                        <dd className="mt-1 text-xs text-ink-soft">{m.hint}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : (
+                <div className="mb-6 rounded-xl border border-line bg-card p-5">
+                  <p className="text-ink">Ringkasan belum bisa dimuat.</p>
+                  <Button variant="outline" size="sm" className="mt-3" onClick={refreshDashboard}>
+                    Coba lagi
                   </Button>
                 </div>
-              </div>
-
-              {/* Stat cards — 7 total. 2 cols on mobile, 3 on md, 4 on lg. */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-                {dashboardLoading && !dashboardStats
-                  ? [...Array(7)].map((_, i) => (
-                    <Skeleton key={i} className="h-28 w-full rounded-xl" />
-                  ))
-                  : dashboardStats
-                    ? (
-                      <>
-                        <StatCard
-                          icon={Calendar}
-                          label="Event Aktif"
-                          value={dashboardStats.events.active}
-                          color="pink"
-                        />
-                        <StatCard
-                          icon={Clock}
-                          label="Pendaftar Pending"
-                          value={dashboardStats.pendaftar.pending}
-                          color="amber"
-                          pulse={dashboardStats.pendaftar.pending > 0}
-                        />
-                        <StatCard
-                          icon={CheckCircle}
-                          label="Pendaftar Terverifikasi"
-                          value={dashboardStats.pendaftar.verified}
-                          color="green"
-                        />
-                        <StatCard
-                          icon={Wallet}
-                          label="Pendapatan"
-                          value={formatIDR(dashboardStats.revenue)}
-                          color="pink"
-                        />
-                        <StatCard
-                          icon={Users}
-                          label="Total Relawan"
-                          value={dashboardStats.totalUniqueRelawan}
-                          color="amber"
-                        />
-                        <StatCard
-                          icon={TrendingUp}
-                          label="Rata-rata / Event"
-                          value={dashboardStats.avgPendaftarPerEvent}
-                          color="green"
-                          description="Rata-rata pendaftar dari semua event."
-                        />
-                        <StatCard
-                          icon={Percent}
-                          label="Tingkat Konversi"
-                          value={`${dashboardStats.conversionRate}%`}
-                          color="pink"
-                          description="Persentase pendaftar yang bayar lunas."
-                        />
-                      </>
-                    )
-                    : [...Array(7)].map((_, i) => (
-                      <Skeleton key={i} className="h-28 w-full rounded-xl" />
-                    ))}
-              </div>
+              )}
 
               {/* Pendaftar-over-time chart (30 days) */}
               <Card className="mb-6">
@@ -2378,11 +2332,11 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1.5">
                       <CardTitle className="font-display text-lg flex items-center gap-2">
-                        <BarChart3 className="size-4 text-pink-primary" />
+                        <BarChart3 className="size-4 text-ink-soft" aria-hidden />
                         Tren Pendaftaran (30 Hari)
                       </CardTitle>
                       <CardDescription>
-                        Stacked area — pending, terverifikasi, dan ditolak per hari.
+                        Stacked area, pending, terverifikasi, dan ditolak per hari.
                       </CardDescription>
                       <div className="flex flex-wrap gap-3 text-xs text-muted-foreground pt-1">
                         <span className="inline-flex items-center gap-1.5">
@@ -2418,7 +2372,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                       <RefreshCw
                         className={cn("size-4", chartLoading && "animate-spin")}
                       />
-                      Refresh
+                      Muat ulang
                     </Button>
                   </div>
                 </CardHeader>
@@ -2515,7 +2469,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1.5">
                       <CardTitle className="font-display text-lg flex items-center gap-2">
-                        <PieChartIcon className="size-4 text-pink-primary" />
+                        <PieChartIcon className="size-4 text-ink-soft" aria-hidden />
                         Distribusi Status Pendaftar
                       </CardTitle>
                       <CardDescription>
@@ -2535,7 +2489,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           statusDistributionLoading && "animate-spin",
                         )}
                       />
-                      Refresh
+                      Muat ulang
                     </Button>
                   </div>
                 </CardHeader>
@@ -2657,11 +2611,11 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1.5">
                       <CardTitle className="font-display text-lg flex items-center gap-2">
-                        <TrendingUp className="size-4 text-pink-primary" />
+                        <TrendingUp className="size-4 text-ink-soft" aria-hidden />
                         Performa Event Teratas
                       </CardTitle>
                       <CardDescription>
-                        5 event dengan pendapatan tertinggi — lengkap dengan
+                        5 event dengan pendapatan tertinggi, lengkap dengan
                         tingkat pengisian kuota.
                       </CardDescription>
                     </div>
@@ -2678,7 +2632,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           eventPerformanceLoading && "animate-spin",
                         )}
                       />
-                      Refresh
+                      Muat ulang
                     </Button>
                   </div>
                 </CardHeader>
@@ -2783,7 +2737,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <Clock className="size-4 text-pink-primary" />
+                    <Clock className="size-4 text-ink-soft" aria-hidden />
                     Pendaftar Terbaru
                   </CardTitle>
                   <CardDescription>
@@ -2870,7 +2824,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1.5">
                         <CardTitle className="text-lg flex items-center gap-2">
-                          <Calendar className="size-4 text-pink-primary" />
+                          <Calendar className="size-4 text-ink-soft" aria-hidden />
                           Daftar Event
                         </CardTitle>
                         <CardDescription>
@@ -2885,7 +2839,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                         className="shrink-0"
                       >
                         <RefreshCw className={cn("size-4", eventsLoading && "animate-spin")} />
-                        Refresh
+                        Muat ulang
                       </Button>
                     </div>
                   </CardHeader>
@@ -2995,12 +2949,12 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <CardTitle className="text-lg flex items-center gap-2">
                       {editingId ? (
                         <>
-                          <Pencil className="size-4 text-pink-primary" />
+                          <Pencil className="size-4 text-ink-soft" aria-hidden />
                           Edit Event
                         </>
                       ) : (
                         <>
-                          <Plus className="size-4 text-pink-primary" />
+                          <Plus className="size-4 text-ink-soft" aria-hidden />
                           Tambah Event
                         </>
                       )}
@@ -3135,13 +3089,13 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           onChange={(v) =>
                             setForm({ ...form, fotoCover: v })
                           }
-                          accept="image/jpeg,image/png,application/pdf"
+                          accept="image/jpeg,image/png"
                           maxSizeBytes={MAX_PHOTO_BYTES}
                           label="Foto Cover Event (opsional)"
                           aspect="aspect-video"
                         />
                         <p className="text-xs text-muted-foreground">
-                          JPG/PNG/PDF, maks 2MB.
+                          JPG atau PNG, maks 2MB.
                           {editingId &&
                             " Kosongkan jika tidak ingin mengganti cover."}
                         </p>
@@ -3265,7 +3219,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                         className="shrink-0"
                       >
                         <RefreshCw className={cn("size-4", pendaftarLoading && "animate-spin")} />
-                        Refresh
+                        Muat ulang
                       </Button>
                       <Button
                         variant="outline"
@@ -3322,7 +3276,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Users className="size-4 text-pink-primary" />
+                  <Users className="size-4 text-ink-soft" aria-hidden />
                   Daftar Pendaftar
                 </CardTitle>
                 <CardDescription>
@@ -3343,7 +3297,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                   </div>
                 ) : (
                   <>
-                    {/* Bulk action toolbar — sticky at the top of the table area.
+                    {/* Bulk action toolbar, sticky at the top of the table area.
                       Only rendered when at least one row is selected. */}
                     {selectedKodes.size > 0 && (
                       <motion.div
@@ -3563,7 +3517,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                                     </div>
                                   ) : (
                                     <span className="text-muted-foreground text-xs">
-                                      —
+                                     ,
                                     </span>
                                   )}
                                 </TableCell>
@@ -3680,7 +3634,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     disabled={bulkActionLoading !== null}
                     onClick={(e) => {
                       // Prevent the dialog from auto-closing before the API
-                      // call completes — we close it ourselves in
+                      // call completes, we close it ourselves in
                       // confirmBulkReject() once the request returns.
                       e.preventDefault();
                       void confirmBulkReject();
@@ -3716,7 +3670,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     Yakin tolak pendaftaran ini? Tindakan tidak bisa dibatalkan.
                     {rejectDialog && (
                       <span className="block mt-2 text-xs">
-                        {rejectDialog.nama} —{" "}
+                        {rejectDialog.nama} , {" "}
                         <span className="font-mono">
                           {rejectDialog.kodeReferensi}
                         </span>
@@ -3841,15 +3795,15 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
           {/* ------------------------------ Dokumentasi History ------------------------------ */}
           <TabsContent value="history" className="mt-4">
             <div className="max-w-2xl mx-auto flex flex-col gap-4">
-              {/* Cetak Recap — print-friendly recap for closed events (Task 8-D) */}
+              {/* Cetak Recap, print-friendly recap for closed events (Task 8-D) */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <Printer className="size-4 text-pink-primary" />
+                    <Printer className="size-4 text-ink-soft" aria-hidden />
                     Cetak Recap
                   </CardTitle>
                   <CardDescription>
-                    Buka recap siap-cetak untuk event <span className="font-medium">closed</span> —
+                    Buka recap siap-cetak untuk event <span className="font-medium">closed</span>,
                     termasuk statistik, foto, dan daftar pendaftar. Klik
                     "Cetak / Simpan PDF" di dalam modal untuk mencetak atau
                     menyimpan sebagai PDF.
@@ -3902,11 +3856,11 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                 </CardContent>
               </Card>
 
-              {/* Kelola Dokumentasi — recap text + photo upload/delete */}
+              {/* Kelola Dokumentasi, recap text + photo upload/delete */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <ImageIcon className="size-4 text-pink-primary" />
+                    <ImageIcon className="size-4 text-ink-soft" aria-hidden />
                     Kelola Dokumentasi
                   </CardTitle>
                   <CardDescription>
@@ -3935,7 +3889,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           <SelectContent>
                             {closedEvents.map((ev) => (
                               <SelectItem key={ev.id} value={ev.id}>
-                                {ev.judul} — {ev.tanggal}
+                                {ev.judul}, {ev.tanggal}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -3967,12 +3921,12 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                         <Input
                           id="h-fotos"
                           type="file"
-                          accept="image/jpeg,image/png,application/pdf"
+                          accept="image/jpeg,image/png"
                           multiple
                           onChange={handleHistoryFileChange}
                         />
                         <p className="text-xs text-muted-foreground">
-                          JPG/PNG/PDF, maks 2MB per file.
+                          JPG atau PNG, maks 2MB per file.
                         </p>
 
                         {/* Existing Photos Grid */}
@@ -4099,7 +4053,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                 <RefreshCw
                   className={cn("size-4", webhookLogsLoading && "animate-spin")}
                 />
-                Refresh
+                Muat ulang
               </Button>
             </div>
 
@@ -4114,7 +4068,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
               </CardContent>
             </Card>
 
-            {/* Filters — reason + date range (client-side) */}
+            {/* Filters, reason + date range (client-side) */}
             <Card className="mb-4">
               <CardContent className="pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -4207,7 +4161,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                               {formatWaktuWebhook(log.receivedAt)}
                             </TableCell>
                             <TableCell className="font-data text-muted-foreground">
-                              {log.ip || "—"}
+                              {log.ip || "-"}
                             </TableCell>
                             <TableCell className="font-mono text-xs">
                               {extractTrxId(log.rawPayload)}
@@ -4215,7 +4169,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                             <TableCell className="font-data text-right">
                               {log.amount != null
                                 ? formatIDR(log.amount)
-                                : "—"}
+                                : "-"}
                             </TableCell>
                             <TableCell>
                               {log.signatureOk ? (
@@ -4245,7 +4199,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                                   {log.matchedKode}
                                 </span>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                <span className="text-muted-foreground">-</span>
                               )}
                             </TableCell>
                             <TableCell>
@@ -4263,7 +4217,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
 
           {/* ------------------------------ Check-in (Task 10-A) ------------------------------ */}
           <TabsContent value="checkin" className="mt-4">
-            <div className="rounded-2xl bg-gradient-to-br from-pink-soft/40 via-background to-amber/5 p-4 sm:p-5 ring-1 ring-pink-soft/40">
+            <div>
               {/* Header row */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
@@ -4294,7 +4248,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                         "animate-spin",
                       )}
                     />
-                    Refresh
+                    Muat ulang
                   </Button>
                   <Button
                     size="sm"
@@ -4307,7 +4261,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                 </div>
               </div>
 
-              {/* Stats grid — 2 summary tiles + per-event breakdown */}
+              {/* Stats grid, 2 summary tiles + per-event breakdown */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
                 {/* Summary tiles */}
                 <Card className="lg:col-span-1">
@@ -4315,19 +4269,19 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="flex size-9 items-center justify-center rounded-lg bg-pink-primary/15">
-                          <CalendarDays className="size-4 text-pink-primary" />
+                          <CalendarDays className="size-4 text-ink-soft" aria-hidden />
                         </span>
                         <div>
                           <p className="text-xs text-muted-foreground">
                             Check-in Hari Ini
                           </p>
-                          <p className="font-data text-2xl font-semibold text-ink">
+                          <div className="font-data text-2xl font-semibold text-ink">
                             {checkInStatsLoading && !checkInStats ? (
                               <Skeleton className="h-7 w-12 inline-block" />
                             ) : (
                               checkInStats?.totalToday ?? 0
                             )}
-                          </p>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -4341,13 +4295,13 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           <p className="text-xs text-muted-foreground">
                             Total Check-in
                           </p>
-                          <p className="font-data text-2xl font-semibold text-ink">
+                          <div className="font-data text-2xl font-semibold text-ink">
                             {checkInStatsLoading && !checkInStats ? (
                               <Skeleton className="h-7 w-12 inline-block" />
                             ) : (
                               checkInStats?.totalCheckedIn ?? 0
                             )}
-                          </p>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -4358,7 +4312,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                 <Card className="lg:col-span-2">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <BarChart3 className="size-4 text-pink-primary" />
+                      <BarChart3 className="size-4 text-ink-soft" aria-hidden />
                       Check-in per Event
                     </CardTitle>
                   </CardHeader>
@@ -4406,7 +4360,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <History className="size-4 text-pink-primary" />
+                      <History className="size-4 text-ink-soft" aria-hidden />
                       Check-in Terkini
                       {checkInRecent.length > 0 && (
                         <Badge
@@ -4528,7 +4482,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                   <div>
                     <div className="text-xs text-muted-foreground">IP</div>
                     <div className="font-data">
-                      {webhookDetail.ip || "—"}
+                      {webhookDetail.ip || "-"}
                     </div>
                   </div>
                   <div>
@@ -4536,7 +4490,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <div className="font-data">
                       {webhookDetail.amount != null
                         ? formatIDR(webhookDetail.amount)
-                        : "—"}
+                        : "-"}
                     </div>
                   </div>
                   <div>
@@ -4576,7 +4530,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                       Kode Cocok
                     </div>
                     <div className="font-mono text-pink-primary">
-                      {webhookDetail.matchedKode || "—"}
+                      {webhookDetail.matchedKode || "-"}
                     </div>
                   </div>
                   <div className="col-span-2">
@@ -4588,7 +4542,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                 </div>
                 <Separator />
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                  <div className="text-sm text-muted-foreground mb-1">
                     Raw Payload
                   </div>
                   <pre className="text-xs font-mono bg-muted/50 p-3 rounded-lg overflow-x-auto max-h-60 whitespace-pre-wrap break-all">
@@ -4655,7 +4609,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <Card className="bg-pink-soft/20">
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <Users className="size-4 text-pink-primary" />
+                          <Users className="size-4 text-ink-soft" aria-hidden />
                           Data Pendaftar
                         </CardTitle>
                       </CardHeader>
@@ -4705,7 +4659,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <Card>
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <Wallet className="size-4 text-pink-primary" />
+                          <Wallet className="size-4 text-ink-soft" aria-hidden />
                           Pembayaran
                         </CardTitle>
                       </CardHeader>
@@ -4737,7 +4691,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <Card>
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <Calendar className="size-4 text-pink-primary" />
+                          <Calendar className="size-4 text-ink-soft" aria-hidden />
                           Event
                         </CardTitle>
                       </CardHeader>
@@ -4775,7 +4729,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <Card>
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <Clock className="size-4 text-pink-primary" />
+                          <Clock className="size-4 text-ink-soft" aria-hidden />
                           Timeline
                         </CardTitle>
                       </CardHeader>
@@ -4795,12 +4749,12 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           <span className="font-data text-right">
                             {pendaftarDetail.verifiedAt
                               ? formatDateTime(pendaftarDetail.verifiedAt)
-                              : "—"}
+                              : "-"}
                           </span>
                         </div>
                         {pendaftarDetail.catatanAdmin && (
                           <div className="pt-2">
-                            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                            <div className="text-sm text-muted-foreground mb-1">
                               Catatan Admin
                             </div>
                             <div className="text-sm border border-border rounded-lg p-2 bg-muted/30 whitespace-pre-wrap">
@@ -4817,7 +4771,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                     <Card>
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <Users className="size-4 text-pink-primary" />
+                          <Users className="size-4 text-ink-soft" aria-hidden />
                           Daftar Peserta ({pendaftarDetail.peserta.length} Orang)
                         </CardTitle>
                       </CardHeader>
@@ -4826,7 +4780,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                           {pendaftarDetail.peserta.map((p) => (
                             <div key={p.urutan} className="border border-border rounded-lg p-3 bg-card flex flex-col gap-1.5 text-sm">
                               <div className="flex items-center justify-between border-b pb-1.5 mb-1.5">
-                                <span className="font-semibold text-ink text-xs uppercase tracking-wider text-muted-foreground">Peserta {p.urutan}</span>
+                                <span className="font-semibold text-ink text-sm">Peserta {p.urutan}</span>
                               </div>
                               <div className="flex justify-between gap-2">
                                 <span className="text-muted-foreground text-xs">Nama Lengkap</span>
@@ -4924,7 +4878,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
                   {/* Bukti Transfer */}
                   {pendaftarDetail.buktiTransfer && (
                     <div>
-                      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                      <div className="text-sm text-muted-foreground mb-2">
                         Bukti Transfer
                       </div>
                       {(() => {
@@ -5148,6 +5102,7 @@ function AdminPanel({ urlSecret: _urlSecret }: AdminPanelProps) {
         </AnimatePresence>
 
       </main>
+      </div>
     </div>
   );
 }

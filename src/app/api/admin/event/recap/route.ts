@@ -1,5 +1,5 @@
 /**
- * Admin Event Recap API — Saratrasaa (Task 8-D)
+ * Admin Event Recap API, Saratrasaa (Task 8-D)
  *
  * Returns a print-friendly recap payload for one closed event:
  *   - Event details (judul, tanggal, lokasi, recap, fotoCover, fotoDok)
@@ -18,7 +18,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyAdminToken } from "@/lib/security";
 
-/** Unauthorised response — same wording everywhere for consistency. */
+/** Unauthorised response, same wording everywhere for consistency. */
 function unauth() {
   return NextResponse.json({ error: "Token admin tidak valid." }, { status: 401 });
 }
@@ -40,7 +40,7 @@ function parseFotoDok(raw: string | null): string[] {
 }
 
 /* -------------------------------------------------------------------------- */
-/* GET — recap payload for a closed event                                      */
+/* GET, recap payload for a closed event                                      */
 /* -------------------------------------------------------------------------- */
 
 export async function GET(req: NextRequest) {
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch all pendaftar for this event (any status) so the recap can show
-    // the full registration picture — verified, rejected, and pending alike.
+    // the full registration picture, verified, rejected, and pending alike.
     const pendaftar = await db.pendaftar.findMany({
       where: { idEvent: id },
       orderBy: [{ createdAt: "asc" }],

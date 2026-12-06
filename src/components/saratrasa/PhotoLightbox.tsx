@@ -38,7 +38,7 @@ const TOGGLE_ZOOM = 2;
 const DRAG_THRESHOLD = 4;
 
 /**
- * PhotoLightbox — fullscreen modal overlay for browsing gallery photos.
+ * PhotoLightbox, fullscreen modal overlay for browsing gallery photos.
  *
  * Features:
  * - Dark semi-transparent backdrop with blur
@@ -173,7 +173,7 @@ export function PhotoLightbox({
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
       toast.success("Foto terunduh", { description: filename });
     } catch (e) {
-      // CORS or fetch failure — fall back to opening the photo in a new tab
+      // CORS or fetch failure, fall back to opening the photo in a new tab
       // so the user can still save it manually via the browser.
       console.warn("[PhotoLightbox] blob download failed, opening in new tab", e);
       window.open(url, "_blank", "noopener,noreferrer");
@@ -394,7 +394,7 @@ export function PhotoLightbox({
         }),
       };
 
-  const caption = `${altPrefix} — foto ${current + 1} dari ${count}`;
+  const caption = `${altPrefix}, foto ${current + 1} dari ${count}`;
 
   return (
     <AnimatePresence mode="wait">
@@ -408,7 +408,7 @@ export function PhotoLightbox({
         className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center pointer-events-auto"
         role="dialog"
         aria-modal="true"
-        aria-label="Galeri foto — layar penuh"
+        aria-label="Galeri foto, layar penuh"
         onPointerDown={(e) => {
           // Stop native bubbling so Radix Dialog's interact-outside doesn't catch this
           // and close the underlying dialog when clicking inside the lightbox.
@@ -531,7 +531,7 @@ export function PhotoLightbox({
           </button>
         )}
 
-        {/* Photo area — click outside image to close */}
+        {/* Photo area, click outside image to close */}
         <div
           className="flex items-center justify-center w-full h-full p-4 pt-20 pb-24 sm:p-8 sm:pt-20 sm:pb-28"
           onClick={(e) => {
@@ -551,7 +551,7 @@ export function PhotoLightbox({
               exit="exit"
               className="relative flex items-center justify-center"
             >
-              {/* Loading skeleton — shown until the image fires onLoad.
+              {/* Loading skeleton, shown until the image fires onLoad.
                   Sized to roughly match the image frame so the layout
                   doesn't collapse to zero-height while bytes stream in. */}
               {!imageLoaded && (
@@ -576,7 +576,7 @@ export function PhotoLightbox({
                   transformOrigin: "center center",
                 }}
                 className={cn(
-                  "max-h-[85vh] max-w-[90vw] object-contain rounded-lg shadow-2xl select-none",
+                  "max-h-[85vh] max-w-[90vw] object-contain rounded-lg  select-none",
                   "touch-none",
                   // Smooth zoom transitions, but disable during active drag so
                   // the image tracks the cursor 1:1 without lag.

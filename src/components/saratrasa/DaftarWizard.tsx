@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * DaftarWizard — 3-step volunteer registration wizard (Saratrasaa brief §4.2).
+ * DaftarWizard, 3-step volunteer registration wizard (Saratrasaa brief §4.2).
  *
  * Flow: Info Event → Data Peserta → Pembayaran.
  *
@@ -17,7 +17,7 @@
  *     `saratrasa:goto` with detail "cek-status" on window.
  */
 
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
@@ -65,7 +65,7 @@ interface DaftarWizardProps {
 }
 
 const WA_RE = /^08[1-9][0-9]{6,11}$/;
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB — matches validateUpload
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB, matches validateUpload
 const ACCEPTED_MIME = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_PESERTA = 5;
 
@@ -102,7 +102,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
   const [isMounted, setIsMounted] = useState(false);
   const [step, setStep] = useState<1 | 2 | "otp" | 3>(1);
   const [timeLeft, setTimeLeft] = useState<number>(300);
-  // Step 2 form state — array of peserta (1–5)
+  // Step 2 form state, array of peserta (1–5)
   const [pesertaList, setPesertaList] = useState<PesertaForm[]>([emptyPeserta()]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -136,7 +136,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
               setPaymentStatus("expired");
             } else {
               const diffSecs = Math.floor((exp - now) / 1000);
-              setTimeLeft(Math.min(diffSecs, 300));
+              setTimeLeft(diffSecs);
             }
             // Mock a minimal DaftarResponse to satisfy UI requirements
             setDaftarResponse({
@@ -145,13 +145,13 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
               qrImageUrl: data.qrImageUrl,
               expiredAt: data.expiredAt,
               totalBayar: data.totalBayar,
-              // Fallbacks if data doesn't have it (UI will show blanks but won't crash)
-              eventJudul: activeEvent?.judul || "Event Saratrasaa",
-              eventTanggal: activeEvent?.tanggal || new Date().toISOString().split('T')[0],
-              eventLokasi: activeEvent?.lokasi || "-",
-              hargaDasar: data.totalBayar,
-              jumlahOrang: 1, // fallback
-              linkGrupWa: activeEvent?.linkGrupWa || null
+              eventJudul: data.eventJudul || activeEvent?.judul || "Event SaratRasaaa",
+              eventTanggal: data.eventTanggal || activeEvent?.tanggal || new Date().toISOString().split('T')[0],
+              eventLokasi: data.eventLokasi || activeEvent?.lokasi || "-",
+              hargaDasar: data.hargaDasar ?? data.totalBayar,
+              kodeUnik: data.kodeUnik ?? 0,
+              jumlahOrang: data.jumlahOrang ?? 1,
+              linkGrupWa: data.linkGrupWa ?? null,
             });
 
             if (data.peserta && Array.isArray(data.peserta)) {
@@ -210,8 +210,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
         isUmurValid &&
         p.alamat.trim().length >= 3 &&
         p.instagram.trim().length >= 1 &&
-        WA_RE.test(p.nomorWa.trim()) &&
-        p.fotoDiriFile !== null
+        WA_RE.test(p.nomorWa.trim())
       );
     });
   }, [pesertaList]);
@@ -283,9 +282,9 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
         body: JSON.stringify({ nomorWa, otp: otpInput.trim() }),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
-        toast.success("Nomor WhatsApp berhasil diverifikasi!");
-        await handleDaftar();
+      if (res.ok && data?.success && data?.otpToken) {
+        toast.success("Nomor WhatsApp terverifikasi.");
+        await handleDaftar(data.otpToken as string);
       } else {
         toast.error(data?.error || "Kode OTP salah atau kedaluwarsa.");
       }
@@ -297,12 +296,13 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
     }
   }
 
-  async function handleDaftar() {
+  async function handleDaftar(otpToken: string) {
     if (!activeEvent) return;
     setSubmitting(true);
     try {
       const payload = {
         idEvent: activeEvent.id,
+        otpToken,
         peserta: pesertaList.map((p) => ({
           namaLengkap: p.namaLengkap.trim(),
           namaPanggilan: p.namaPanggilan.trim(),
@@ -326,7 +326,11 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
         setDaftarResponse(data);
         
         // Simpan ke sessionStorage untuk recovery (Skenario 2 & 3F)
-        const localExpiredAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+        // Pakai waktu kedaluwarsa dari YoBasePay kalau ada; cadangan 5 menit.
+        const gatewayExp = data.expiredAt ? new Date(data.expiredAt.replace(" ", "T")).getTime() : NaN;
+        const expMs = Number.isFinite(gatewayExp) && gatewayExp > Date.now() ? gatewayExp : Date.now() + 5 * 60 * 1000;
+        const localExpiredAt = new Date(expMs).toISOString();
+        setTimeLeft(Math.max(1, Math.floor((expMs - Date.now()) / 1000)));
         const photoStatuses = pesertaList.map(p => ({
           namaLengkap: p.namaLengkap,
           uploaded: p.fotoDiriFile !== null
@@ -338,6 +342,13 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
           qrImageUrl: data.qrImageUrl,
           expiredAt: localExpiredAt,
           totalBayar: data.totalBayar,
+          hargaDasar: data.hargaDasar,
+          kodeUnik: data.kodeUnik,
+          jumlahOrang: data.jumlahOrang,
+          eventJudul: data.eventJudul,
+          eventTanggal: data.eventTanggal,
+          eventLokasi: data.eventLokasi,
+          linkGrupWa: data.linkGrupWa ?? null,
           peserta: photoStatuses,
         };
         sessionStorage.setItem("srt_payment", JSON.stringify(sessionData));
@@ -402,49 +413,48 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
     }
   }
 
-  function startPolling(trxId: string, kodeReferensi: string) {
+  /**
+   * Tanya server apakah pembayaran sudah masuk. Server sendiri yang mengecek
+   * ke YoBasePay; browser tidak pernah bisa menandai "lunas".
+   */
+  async function cekPembayaran(kodeReferensi: string): Promise<string | null> {
+    try {
+      const res = await fetch("/api/konfirmasi-pembayaran", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kodeReferensi }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return typeof data?.status === "string" ? data.status : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function terapkanStatus(status: string | null, manual = false) {
+    if (status === "verified") {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+      setPaymentStatus("success");
+      sessionStorage.removeItem("srt_payment");
+      toast.success("Pembayaran diterima. Tiketmu sudah aktif.");
+      return true;
+    }
+    if (status === "failed" || status === "rejected") {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+      setPaymentStatus("expired");
+      return true;
+    }
+    if (manual) toast.info("Pembayaran belum masuk. Setelah membayar, tunggu beberapa detik lalu cek lagi.");
+    return false;
+  }
+
+  function startPolling(_trxId: string, kodeReferensi: string) {
     if (pollingRef.current) clearInterval(pollingRef.current);
-
     pollingRef.current = setInterval(async () => {
-      try {
-        // Cek YoBasePay public
-        try {
-          const ybRes = await fetch(`https://yobasepay.net/api.php?action=check_public&trxid=${encodeURIComponent(trxId)}`);
-          if (ybRes.ok) {
-            const ybData = await ybRes.json();
-            if (ybData.status === true || ybData.status === 1) {
-              const status = ybData.data?.status;
-              if (status === "SUCCESS" || status === "PAID") {
-                await fetch("/api/konfirmasi-pembayaran", {
-                  method: "POST",
-                  body: JSON.stringify({ trxId, kodeReferensi }),
-                  headers: { "Content-Type": "application/json" }
-                });
-              }
-            }
-          }
-        } catch (e) {
-          // ignore yobasepay fetch errors
-        }
-
-        const res = await fetch(`/api/cek-status?kode=${kodeReferensi}`);
-        if (res.ok) {
-          const data = await res.json();
-          const status = data?.pendaftar?.status;
-
-          if (status === "verified") {
-            clearInterval(pollingRef.current!);
-            setPaymentStatus("success");
-            toast.success("Pembayaran terverifikasi! 🎉");
-          } else if (status === "failed" || status === "rejected") {
-            clearInterval(pollingRef.current!);
-            setPaymentStatus("expired");
-          }
-        }
-      } catch {
-        // Silent fail — terus poll
-      }
-    }, 2000);
+      if (document.visibilityState === "hidden") return;
+      terapkanStatus(await cekPembayaran(kodeReferensi));
+    }, 4000);
   }
 
   // Cleanup saat unmount
@@ -610,49 +620,15 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
   }
 
   const handleRefreshPayment = async () => {
-    if (!daftarResponse?.kodeReferensi || !daftarResponse?.trxId) return;
+    if (!daftarResponse?.kodeReferensi) return;
     setIsRefreshing(true);
     try {
-      try {
-        const ybRes = await fetch(`https://yobasepay.net/api.php?action=check_public&trxid=${encodeURIComponent(daftarResponse.trxId)}`);
-        if (ybRes.ok) {
-          const ybData = await ybRes.json();
-          if (ybData.status === true || ybData.status === 1) {
-            const status = ybData.data?.status;
-            if (status === "SUCCESS" || status === "PAID") {
-              await fetch("/api/konfirmasi-pembayaran", {
-                method: "POST",
-                body: JSON.stringify({ trxId: daftarResponse.trxId, kodeReferensi: daftarResponse.kodeReferensi }),
-                headers: { "Content-Type": "application/json" }
-              });
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("YoBasePay check error", e);
-      }
-
-      const res = await fetch(`/api/cek-status?kode=${daftarResponse.kodeReferensi}`);
-      if (res.ok) {
-        const data = await res.json();
-        const status = data?.pendaftar?.status;
-        if (status === "verified") {
-          if (pollingRef.current) clearInterval(pollingRef.current);
-          setPaymentStatus("success");
-          toast.success("Pembayaran terverifikasi! 🎉");
-        } else if (status === "failed" || status === "rejected") {
-          if (pollingRef.current) clearInterval(pollingRef.current);
-          setPaymentStatus("expired");
-        } else {
-          toast.info("Pembayaran belum diterima. Coba lagi nanti.");
-        }
-      }
-    } catch {
-      toast.error("Gagal mengecek status pembayaran.");
+      terapkanStatus(await cekPembayaran(daftarResponse.kodeReferensi), true);
     } finally {
       setIsRefreshing(false);
     }
   };
+
 
   const handleDownloadQR = async () => {
     if (!daftarResponse?.qrImageUrl) return;
@@ -687,14 +663,14 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
   }
 
   // ---------------------------------------------------------------------
-  // Loading state — skeleton while fetching active event
+  // Loading state, skeleton while fetching active event
   // ---------------------------------------------------------------------
   if (!isMounted) return null;
 
   if (isLoading) {
     return (
       <Card className="mx-auto max-w-4xl border-secondary bg-card">
-        <div className="relative overflow-hidden bg-gradient-to-b from-secondary to-background px-6 py-8">
+        <div className="relative overflow-hidden bg-paper-2 px-6 py-8">
           <div className="space-y-3">
             <div className="h-4 w-32 animate-pulse rounded bg-secondary/60" />
             <div className="h-8 w-3/4 animate-pulse rounded bg-secondary/60" />
@@ -724,7 +700,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
   }
 
   // ---------------------------------------------------------------------
-  // Empty state — no active event
+  // Empty state, no active event
   // ---------------------------------------------------------------------
   if (!activeEvent) {
     return (
@@ -743,7 +719,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
               untuk event berikutnya.
             </p>
           </div>
-          <Button onClick={onBack} className="rounded-full">
+          <Button onClick={onBack}>
             <ArrowLeft className="size-4" /> Kembali ke Beranda
           </Button>
         </CardContent>
@@ -752,7 +728,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
   }
 
   // ---------------------------------------------------------------------
-  // Progress indicator — 3 connected circles with labels
+  // Progress indicator, 3 connected circles with labels
   // ---------------------------------------------------------------------
   const steps = [
     { n: 1 as const, label: "Info Event" },
@@ -830,8 +806,8 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.25 }}
           >
-            <Card className="overflow-hidden border-secondary shadow-lg">
-              <div className="flex flex-col md:flex-row bg-gradient-to-b from-secondary to-background">
+            <Card className="overflow-hidden border-line py-0">
+              <div className="flex flex-col md:flex-row bg-paper-2">
                 {activeEvent.fotoCover && activeEvent.fotoCover.trim() !== "" && (
                   <div className="w-full md:w-1/3 shrink-0 bg-secondary/50 p-4 flex items-center justify-center">
                     <img
@@ -843,7 +819,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                   </div>
                 )}
                 <div className="flex-1 px-6 py-8 flex flex-col justify-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-primary">
+                  <p className="text-sm text-ink-soft">
                     Pendaftaran Relawan
                   </p>
                   <h2 className="mt-1 font-display text-3xl font-semibold leading-tight">
@@ -912,17 +888,16 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
               </CardContent>
 
               <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <Button variant="ghost" onClick={onBack} className="rounded-full">
+                <Button variant="ghost" onClick={onBack}>
                   <ArrowLeft className="size-4" /> Kembali
                 </Button>
                 {kuotaPenuh ? (
                   <p className="text-sm font-medium text-[color:var(--pending)]">
-                    Kuota penuh — pantau Instagram untuk event berikutnya.
+                    Kuota penuh, pantau Instagram untuk event berikutnya.
                   </p>
                 ) : (
                   <Button
                     onClick={() => setStep(2)}
-                    className="rounded-full"
                     size="lg"
                   >
                     Lanjut Isi Data <ArrowRight className="size-4" />
@@ -942,7 +917,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.25 }}
           >
-            <Card className="border-secondary shadow-lg">
+            <Card className="border-line">
               <CardHeader>
                 <CardTitle className="font-display text-2xl">
                   Data Peserta
@@ -973,7 +948,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="size-11 md:size-10 rounded-full border-secondary"
+                      className="size-11"
                       onClick={() => removePeserta(pesertaList.length - 1)}
                       disabled={pesertaList.length <= 1}
                       aria-label="Kurangi peserta"
@@ -984,7 +959,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="size-11 md:size-10 rounded-full border-secondary"
+                      className="size-11"
                       onClick={addPeserta}
                       disabled={pesertaList.length >= maxOrang}
                       aria-label="Tambah peserta"
@@ -1034,7 +1009,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
 
                 {/* Real-time total */}
                 <div className="rounded-xl bg-secondary/40 p-4">
-                  <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Total
                   </p>
                   <p className="mt-1 font-mono text-4xl font-semibold text-primary">
@@ -1054,14 +1029,12 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                 <Button
                   variant="ghost"
                   onClick={() => setStep(1)}
-                  className="rounded-full"
                 >
                   <ArrowLeft className="size-4" /> Kembali
                 </Button>
                 <Button
                   onClick={() => handleLanjutKeOtp(false)}
                   disabled={!formValid || submitting}
-                  className="rounded-full"
                   size="lg"
                 >
                   {submitting ? (
@@ -1088,7 +1061,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
             exit={{ opacity: 0, x: -20 }}
             className="mx-auto max-w-md"
           >
-            <Card className="border-secondary text-center shadow-lg">
+            <Card className="border-line text-center">
               <CardHeader>
                 <CardTitle className="text-xl">Verifikasi Nomor WhatsApp</CardTitle>
                 <CardDescription>
@@ -1113,7 +1086,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                   <Button
                     onClick={handleVerifikasiOtp}
                     disabled={otpInput.length !== 6 || verifyingOtp || submitting}
-                    className="w-full rounded-full"
+                    className="w-full"
                     size="lg"
                   >
                     {verifyingOtp ? (
@@ -1128,7 +1101,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                     variant="outline"
                     onClick={() => handleLanjutKeOtp(true)}
                     disabled={resendCooldown > 0 || verifyingOtp || submitting}
-                    className="w-full rounded-full"
+                    className="w-full"
                   >
                     {resendCooldown > 0
                       ? `Kirim Ulang OTP (${resendCooldown}s)`
@@ -1160,7 +1133,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
           >
             {/* 1. SUCCESS STATE */}
             {paymentStatus === "success" && (
-              <Card className="border-[var(--success)]/30 overflow-hidden shadow-xl text-center">
+              <Card className="border-[var(--success)]/30 overflow-hidden text-center">
                 <div className="h-2 bg-[color:var(--success)]" />
                 <CardContent className="pt-10 pb-10 px-6">
                   <div className="relative">
@@ -1168,13 +1141,13 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                       initial={{ scale: 0, rotate: -180 }}
                       animate={{ scale: 1, rotate: 0 }}
                       transition={{ duration: 0.7, type: "spring", bounce: 0.5 }}
-                      className="mx-auto mb-5 flex size-24 items-center justify-center rounded-full bg-[var(--success)] text-white shadow-lg shadow-[var(--success)]/40 relative z-10"
+                      className="mx-auto mb-5 flex size-24 items-center justify-center rounded-full bg-[var(--success)] text-white relative z-10"
                     >
                       <CheckCircle2 className="size-12" />
                     </motion.div>
                     
                     {/* Simple CSS-based ping ring */}
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-24 rounded-full bg-[var(--success)] animate-ping opacity-20 pointer-events-none" />
+                    
                   </div>
 
                   <h2 className="font-display text-3xl font-bold text-foreground">
@@ -1185,7 +1158,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                   </p>
 
                   <div className="mt-6 p-5 rounded-xl bg-secondary/30 border border-secondary border-dashed flex flex-col items-center gap-2 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[var(--success)]/50 to-transparent" />
+                    
                     <p className="text-xs font-semibold uppercase text-muted-foreground tracking-widest">Kode Pendaftaran Anda</p>
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
@@ -1197,7 +1170,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="size-8 rounded-full hover:bg-primary/10 text-primary"
+                        className="size-10 text-ink hover:bg-paper-2"
                         onClick={() => {
                           navigator.clipboard.writeText(daftarResponse.kodeReferensi || "");
                           toast.success("Kode disalin!");
@@ -1212,11 +1185,11 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                   </div>
                   
                   <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-                    <Button onClick={handleCekStatus} size="lg" className="rounded-full shadow-md px-8 text-base">
+                    <Button onClick={handleCekStatus} size="lg" className="px-8">
                       Lihat Tiket Saya <ArrowRight className="ml-2 size-4" />
                     </Button>
                     {daftarResponse.linkGrupWa && (
-                      <Button onClick={handleJoinGrupWa} size="lg" variant="outline" className="rounded-full border-[#25D366] text-[#25D366] hover:bg-[#25D366]/10 px-8 text-base">
+                      <Button onClick={handleJoinGrupWa} size="lg" variant="outline" className="px-8">
                         <Users className="mr-2 size-4" /> Grup WhatsApp
                       </Button>
                     )}
@@ -1227,7 +1200,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
 
             {/* 2. EXPIRED STATE */}
             {paymentStatus === "expired" && (
-              <Card className="border-[color:var(--destructive)]/30 overflow-hidden shadow-xl text-center">
+              <Card className="border-line overflow-hidden text-center">
                 <div className="h-2 bg-[color:var(--destructive)]" />
                 <CardContent className="pt-10 pb-10 px-6">
                   <AlertCircle className="size-20 mx-auto text-[color:var(--destructive)]/80 mb-5" />
@@ -1238,10 +1211,10 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                     Batas waktu 5 menit telah berlalu dan pendaftaran dibatalkan secara otomatis. Jika kamu masih ingin mendaftar, silakan daftar ulang. Jika kamu sudah transfer tepat waktu, silakan cek status pendaftaran.
                   </p>
                   <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <Button onClick={handleDaftarUlang} size="lg" className="rounded-full px-8 bg-pink-primary hover:bg-pink-primary/90">
+                    <Button onClick={handleDaftarUlang} size="lg" className="px-8">
                       Daftar Ulang
                     </Button>
-                    <Button onClick={handleCekStatus} size="lg" variant="outline" className="rounded-full px-8">
+                    <Button onClick={handleCekStatus} size="lg" variant="outline" className="px-8">
                       Cek Status / Upload Bukti <ArrowRight className="ml-2 size-4" />
                     </Button>
                   </div>
@@ -1251,12 +1224,12 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
 
             {/* 3. PENDING STATE (PAYMENT) */}
             {paymentStatus !== "success" && paymentStatus !== "expired" && (
-              <Card className="border-secondary overflow-hidden shadow-xl relative">
+              <Card className="border-line overflow-hidden relative">
                 {/* SIMPAN KODE INI SEKARANG Box */}
                 <div className="bg-pink-soft/80 border-b border-pink-primary/30 p-5 text-center flex flex-col items-center gap-3">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="size-5 text-pink-primary" />
-                    <span className="font-bold text-pink-primary uppercase tracking-wide text-sm">
+                    <span className="font-semibold text-ink text-sm">
                       Simpan Kode Ini Sekarang
                     </span>
                   </div>
@@ -1268,7 +1241,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                       variant="outline"
                       size="sm"
                       onClick={handleSalinKode}
-                      className="rounded-full border-pink-primary/40 hover:bg-pink-primary/10 text-pink-primary"
+                      
                     >
                       {copied ? (
                         <><Check className="size-4" /> Tersalin</>
@@ -1284,7 +1257,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                   <div className="text-center space-y-2">
                     <h3 className="font-display text-2xl font-bold">{daftarResponse.eventJudul}</h3>
                     <p className="text-sm text-muted-foreground">
-                      {formatTanggal(daftarResponse.eventTanggal)} — {daftarResponse.eventLokasi} ({daftarResponse.jumlahOrang} Orang)
+                      {formatTanggal(daftarResponse.eventTanggal)}, {daftarResponse.eventLokasi} ({daftarResponse.jumlahOrang} Orang)
                     </p>
                     <p className="font-mono text-4xl font-semibold text-primary mt-4 mb-2">
                       {formatIDR(daftarResponse.totalBayar)}
@@ -1295,7 +1268,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                   </div>
 
                   {/* QRIS Yobasepay */}
-                  <div className="mx-auto w-fit p-1.5 rounded-2xl bg-gradient-to-br from-pink-primary/30 via-pink-soft/50 to-amber/30 shadow-lg relative">
+                  <div className="mx-auto w-fit p-1.5 rounded-xl border border-line bg-white relative">
                     <div className="bg-background rounded-xl p-5 border border-pink-primary/20 flex flex-col items-center">
                       <div className="font-display font-bold text-lg text-pink-primary mb-3">
                         SARATRASAA
@@ -1315,7 +1288,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                         )}
                       </div>
 
-                      <div className="mt-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      <div className="mt-3 text-sm text-muted-foreground">
                         Scan via QRIS
                       </div>
                       
@@ -1324,7 +1297,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                           onClick={handleDownloadQR} 
                           variant="outline" 
                           size="sm" 
-                          className="mt-4 rounded-full border-pink-primary/30 text-pink-primary hover:bg-pink-soft/20"
+                          className="mt-4"
                         >
                           <Download className="size-4 mr-2" /> Simpan QR
                         </Button>
@@ -1341,7 +1314,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                       <div className="h-6 w-px bg-amber-500/30"></div>
                       <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
                         <span className="relative flex h-3 w-3">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                          
                           <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
                         </span>
                         Menunggu...
@@ -1364,13 +1337,13 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                     <ul className="space-y-2">
                       {pesertaList.map((p, idx) => {
                         const status = uploadedSelfies[idx]; // 'success' or 'error'
-                        let icon = null;
+                        let icon: ReactNode = null;
                         if (p.fotoDiriFile && status === "success") {
                           icon = <span className="text-[color:var(--success)] flex items-center gap-1.5"><CheckCircle2 className="size-4" /> Terunggah</span>;
                         } else if (p.fotoDiriFile && status === "error") {
                           icon = <span className="text-[color:var(--destructive)] flex items-center gap-1.5"><AlertCircle className="size-4" /> Gagal</span>;
                         } else {
-                          icon = <span className="text-muted-foreground flex items-center gap-1.5 text-xs">❌ Upload via Cek Status</span>;
+                          icon = <span className="text-muted-foreground flex items-center gap-1.5 text-xs">Belum ada, unggah lewat Cek Status</span>;
                         }
                         return (
                           <li key={idx} className="flex justify-between items-center text-sm border-b border-border/50 pb-2 last:border-0 last:pb-0">
@@ -1632,7 +1605,7 @@ function PesertaCard({
             <Label className="text-sm font-semibold">Foto Diri (untuk co-card volunteer)</Label>
             <p className="text-xs text-muted-foreground mt-0.5">JPG/PNG, maksimal 2MB. Bisa dilengkapi nanti.</p>
           </div>
-          <Badge variant="secondary" className="text-[10px] font-normal uppercase tracking-wider">
+          <Badge variant="secondary" className="text-xs font-normal">
             Opsional
           </Badge>
         </div>

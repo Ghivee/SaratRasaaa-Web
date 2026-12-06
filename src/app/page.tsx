@@ -6,7 +6,7 @@ import type { ActiveEventSummary } from "@/components/saratrasa/types";
 export const dynamic = "force-dynamic";
 
 /**
- * Saratrasaa — single public route (`/`).
+ * Saratrasaa, single public route (`/`).
  *
  * The page is a thin server wrapper that mounts the client app inside a
  * Suspense boundary (required by Next.js 16 when the client uses
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  *
  * Architecture (brief §3 + §9):
  *  - Public app: 3 views (beranda | daftar | cek-status) as in-page state, NOT routes.
- *  - Admin: reachable ONLY via `/?admin=<ADMIN_URL_SECRET>` — verified server-side
+ *  - Admin: reachable ONLY via `/?admin=<ADMIN_URL_SECRET>`, verified server-side
  *    via /api/admin/url-check (layer 1: obscurity). Layer 2: operator types the
  *    admin token into the AdminPanel (never hardcoded in the bundle).
  */
@@ -50,6 +50,7 @@ export default async function Home() {
       kuotaMax: event.kuotaMax,
       terpakai,
       sisaKuota,
+      waktuMulai: event.waktuMulai,
     };
   }
 

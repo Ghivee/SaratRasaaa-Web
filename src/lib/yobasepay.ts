@@ -83,16 +83,34 @@ export interface CheckPaymentResult {
 }
 
 /**
- * Cek status transaksi (PUBLIC — tidak butuh API key).
- * Dipanggil langsung dari BROWSER (frontend polling).
- * Endpoint: ?action=check_public&trxid=YO-XXXX
- *
- * PENTING: Fungsi ini TIDAK dipanggil dari server/API route.
- * Frontend memanggil langsung ke YoBasePay dengan URL:
- * https://yogateway.id/api.php?action=check_public&trxid={trxId}
- *
- * Export URL builder saja untuk dipakai frontend.
+ * Cek status transaksi dari SERVER (endpoint publik YoBasePay, tanpa API key).
+ * Server tidak pernah mempercayai klaim "sudah bayar" dari browser; status
+ * selalu ditanyakan langsung ke YoBasePay di sini.
  */
-export function buildCheckPublicUrl(trxId: string): string {
-  return `${BASE_URL}?action=check_public&trxid=${encodeURIComponent(trxId)}`;
+export async function checkPayment(trxId: string): Promise<CheckPaymentResult> {
+  try {
+    const res = await fetch(
+      `${BASE_URL}?action=check_public&trxid=${encodeURIComponent(trxId)}`,
+      { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8_000) },
+    );
+    if (!res.ok) return { success: false, error: `HTTP ${res.status}` };
+    const data = (await res.json()) as {
+      status?: boolean | number;
+      data?: { status?: string; amount?: number | string };
+      message?: string;
+    };
+    if (!(data.status === true || data.status === 1) || !data.data) {
+      return { success: false, error: data.message ?? "Transaksi tidak ditemukan." };
+    }
+    const raw = String(data.data.status ?? "").toUpperCase();
+    const status: CheckPaymentResult["status"] =
+      raw === "SUCCESS" || raw === "PAID" ? "SUCCESS"
+        : raw === "EXPIRED" ? "EXPIRED"
+        : raw === "FAILED" || raw === "CANCELLED" || raw === "CANCELED" ? "FAILED"
+        : "PENDING";
+    const amount = data.data.amount != null ? Number(data.data.amount) : undefined;
+    return { success: true, status, amount: Number.isFinite(amount) ? amount : undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
+  }
 }

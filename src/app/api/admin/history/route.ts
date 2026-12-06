@@ -1,5 +1,5 @@
 /**
- * Admin History API — Saratrasaa
+ * Admin History API, Saratrasaa
  *
  * Adds a post-event recap + documentation photos to an event whose status is
  * `closed`. Security fix #2: every request must carry `X-Admin-Token`.
@@ -16,7 +16,7 @@ const MAX_RECAP_LEN = 2000;
 const MIN_FOTOS = 1;
 const MAX_FOTOS = 10;
 
-/** Unauthorised response — same wording everywhere for consistency. */
+/** Unauthorised response, same wording everywhere for consistency. */
 function unauth() {
   return NextResponse.json({ error: "Token admin tidak valid." }, { status: 401 });
 }
@@ -39,7 +39,7 @@ async function saveDataUrl(
   if (!supabase) {
     return { error: "Koneksi penyimpanan file belum dikonfigurasi. Periksa SUPABASE_SERVICE_ROLE_KEY." };
   }
-  const result = validateUpload(dataUrl);
+  const result = validateUpload(dataUrl, { imagesOnly: true });
   if (!result.ok || !result.ext) {
     return { error: result.error || "File tidak valid." };
   }
@@ -71,7 +71,7 @@ async function saveDataUrl(
 }
 
 /* -------------------------------------------------------------------------- */
-/* POST — tambahHistory (recap + documentation photos)                         */
+/* POST, tambahHistory (recap + documentation photos)                         */
 /* -------------------------------------------------------------------------- */
 
 export async function POST(req: NextRequest) {
@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* DELETE — hapusHistory / hapusFoto                                          */
+/* DELETE, hapusHistory / hapusFoto                                          */
 /* -------------------------------------------------------------------------- */
 export async function DELETE(req: NextRequest) {
   const fail = requireAdmin(req);

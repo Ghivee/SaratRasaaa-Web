@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { validateStatusLookup, getClientIp } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
+import { consumeOtp, normalizeWa, otpErrorMessage, waVariants } from "@/lib/otp";
 
 type PendaftarWithEventAndPeserta = Prisma.PendaftarGetPayload<{
   include: { event: true, peserta: true };
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
   try {
     // Rate limit: 60 status checks per IP per 60 seconds (anti-brute-force).
     const ip = getClientIp(req) || "unknown";
-    const rl = rateLimit(`cekstatus:${ip}`, 60, 60_000);
+    const rl = rateLimit(`cekstatus:${ip}`, 30, 60_000);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: "Terlalu banyak pencarian dari perangkat ini. Tunggu sebentar ya." },
@@ -64,28 +65,16 @@ export async function GET(req: NextRequest) {
         include: { event: true, peserta: true },
       });
     } else if (lookup.mode === "otp") {
-      const kontakNorm = (kontak as string).trim();
-      const otpNorm = (otp as string).trim();
-
-      // Verify OTP in db
-      const validOtp = await db.otpVerification.findFirst({
-        where: {
-          nomorWa: kontakNorm,
-          otp: otpNorm,
-          expiresAt: { gt: new Date() }
-        }
-      });
-
-      if (!validOtp) {
-        return NextResponse.json(
-          { error: "Kode OTP tidak valid atau sudah kedaluwarsa." },
-          { status: 400 },
-        );
+      const nomor = normalizeWa(kontak as string);
+      if (!nomor) {
+        return NextResponse.json({ error: "Nomor WhatsApp tidak valid." }, { status: 400 });
       }
-
-      // Take the most recent match if multiple exist
+      const check = await consumeOtp(nomor, (otp as string).trim());
+      if (!check.ok) {
+        return NextResponse.json({ error: otpErrorMessage(check) }, { status: 400 });
+      }
       pendaftar = await db.pendaftar.findFirst({
-        where: { kontak: kontakNorm },
+        where: { kontak: { in: waVariants(nomor) } },
         orderBy: { createdAt: "desc" },
         include: { event: true, peserta: true },
       });
@@ -95,7 +84,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Pendaftaran tidak ditemukan. Periksa kembali kode referensi atau kombinasi nomor HP + nama depan kamu.",
+            "Pendaftaran tidak ditemukan. Periksa lagi kode referensi atau nomor WhatsApp kamu.",
         },
         { status: 404 },
       );
@@ -120,10 +109,12 @@ export async function GET(req: NextRequest) {
             tanggal: pendaftar.event.tanggal,
             lokasi: pendaftar.event.lokasi,
           },
-          peserta: pendaftar.peserta.map(p => ({
+          qrImageUrl: pendaftar.status === "pending_payment" ? pendaftar.qrImageUrl : null,
+          peserta: [...pendaftar.peserta].sort((a, b) => a.urutan - b.urutan).map(p => ({
             id: p.id,
+            urutan: p.urutan,
             namaLengkap: p.namaLengkap,
-            fotoDiriUrl: p.fotoDiriUrl,
+            fotoDiriUrl: p.fotoDiri,
           })),
         },
       },

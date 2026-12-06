@@ -13,7 +13,7 @@ import { verifyAdminToken } from "@/lib/security";
  *
  * Sorted by revenue descending, limited to the top 5 events. Events with
  * zero pendaftar are still included so the dashboard can show "kosong"
- * entries if needed — but here we only include events that have at least
+ * entries if needed, but here we only include events that have at least
  * one pendaftar (otherwise the table would be noisy with empty rows).
  *
  * Response shape:
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
           fillRate,
         };
       })
-      // Skip events with zero pendaftar — they would crowd the leaderboard
+      // Skip events with zero pendaftar, they would crowd the leaderboard
       // with empty rows. The admin already sees total event count in the
       // stat cards, so this filter is just for the performance table.
       .filter((r) => r.totalPendaftar > 0)

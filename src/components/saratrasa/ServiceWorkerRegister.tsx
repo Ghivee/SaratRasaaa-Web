@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * ServiceWorkerRegister — Saratrasaa (Task 9-C)
+ * ServiceWorkerRegister, Saratrasaa (Task 9-C)
  *
  * Mounts once at the root layout and registers /sw.js in PRODUCTION ONLY.
  *
@@ -9,10 +9,10 @@
  *   The Next.js dev server (Turbopack) rewrites asset URLs on every hot
  *   reload and emits source-mapped chunks with non-deterministic names.
  *   A service worker caching those URLs in dev would freeze the page on
- *   stale CSS/JS and break HMR — exactly the opposite of what we want.
+ *   stale CSS/JS and break HMR, exactly the opposite of what we want.
  *   In production the asset graph is stable, so caching is safe.
  *
- * The component renders nothing — it's a side-effect-only leaf. Mount it
+ * The component renders nothing, it's a side-effect-only leaf. Mount it
  * once near the bottom of <body> in the root layout.
  *
  * Skips registration entirely when:
@@ -22,7 +22,7 @@
  *
  * On successful registration we fire a one-shot `skipWaiting` via postMessage
  * so a freshly-installed worker takes over from the previous one without
- * requiring all tabs to be closed. Failures are swallowed — a SW error
+ * requiring all tabs to be closed. Failures are swallowed, a SW error
  * should never break the page.
  */
 
@@ -70,7 +70,7 @@ export function ServiceWorkerRegister() {
           });
         })
         .catch(() => {
-          /* swallow — SW registration failure is non-fatal */
+          /* swallow, SW registration failure is non-fatal */
         });
     };
 

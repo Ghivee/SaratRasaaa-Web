@@ -10,7 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * CountUp — animates a number from 0 to `value` using framer-motion's
+ * CountUp, animates a number from 0 to `value` using framer-motion's
  * imperative `animate` on a MotionValue. Respects prefers-reduced-motion:
  * when the user has reduced motion enabled, the number is displayed
  * immediately with no animation.

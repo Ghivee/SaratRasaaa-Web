@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * CekStatus — IDOR-safe status check page (brief §4.3, security fix #5).
+ * CekStatus, IDOR-safe status check page (brief §4.3, security fix #5).
  *
  * Two lookup modes, gated by Tabs:
  *   - "kode"        → single input for kode referensi (SRT-XXXXXX).
  *   - "kombinasi"   → nomor HP + nama depan (HP-only search is rejected
  *                     server-side by `validateStatusLookup` in
- *                     src/lib/security.ts — this is the IDOR fix).
+ *                     src/lib/security.ts, this is the IDOR fix).
  *
  * The "kombinasi" mode includes a helper line explaining WHY the nama depan
  * is required (user-facing security transparency).
@@ -18,17 +18,14 @@
  *   - 400 → toast the server error message.
  *   - other → toast a generic retry message.
  *
- * The "verified" branch renders <TicketCard /> — the signature element.
+ * The "verified" branch renders <TicketCard />, the signature element.
  */
 
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { History, Loader2, Search, ShieldCheck, Lightbulb, Camera } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -38,7 +35,6 @@ import type { PendaftarResult } from "./types";
 import { TicketCard } from "./TicketCard";
 import { TicketSkeleton } from "./Skeleton";
 import { VolunteerHistory } from "./VolunteerHistory";
-import { ImageDropZone } from "./ImageDropZone";
 
 interface CekStatusProps {
   /** Optional initial kode to prefill (e.g. from a URL param). */
@@ -124,8 +120,21 @@ export function CekStatus({ initialKode }: CekStatusProps) {
     return { kontak: ko, otp: ot };
   }
 
-  async function handleCek(e: React.FormEvent) {
-    e.preventDefault();
+  /** Muat ulang memakai kode referensi (OTP sekali pakai tidak dipakai ulang). */
+  async function reloadByKode(k: string) {
+    try {
+      const res = await fetch(`/api/cek-status?kode=${encodeURIComponent(k)}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { pendaftar: PendaftarResult };
+        setResult(data.pendaftar);
+      }
+    } catch {
+      /* biarkan data lama */
+    }
+  }
+
+  async function handleCek(e?: React.FormEvent) {
+    e?.preventDefault();
     setLoading(true);
     setResult(null);
     setNotFound(false);
@@ -184,433 +193,334 @@ export function CekStatus({ initialKode }: CekStatusProps) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-14">
-      {/* Decorative background gradient */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute -right-32 -top-32 size-[28rem] rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -bottom-24 -left-24 size-[24rem] rounded-full bg-[var(--amber)]/5 blur-3xl" />
-      </div>
-
-      <header className="mb-7 text-center">
-        {/* Decorative accent dots */}
-        <div className="mb-4 flex items-center justify-center gap-1.5" aria-hidden>
-          <span className="size-1.5 rounded-full bg-primary" />
-          <span className="size-1.5 rounded-full bg-primary/60" />
-          <span className="size-1.5 rounded-full bg-primary/30" />
-        </div>
-        <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">
-          Cek Status Pendaftaran
+    <section className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14" aria-labelledby="cek-judul">
+      <header className="mb-8">
+        <h1 id="cek-judul" className="font-display text-4xl text-ink sm:text-5xl">
+          Cek status & tiket
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Punya kode referensi? Cek di sini. Lupa kode? Masukkan nomor HP + OTP.
+        <p className="mt-3 text-ink-soft">
+          Masukkan kode referensi dari halaman pembayaran. Lupa kodenya? Pakai nomor WhatsApp yang didaftarkan.
         </p>
       </header>
 
-      <Tabs
-        value={mode}
-        onValueChange={(v) => setMode(v as LookupMode)}
-        className="w-full"
-      >
-        <TabsList className="mx-auto grid w-full max-w-md grid-cols-2 rounded-full bg-secondary/80 p-1">
-          <TabsTrigger value="kode" className="gap-1.5 rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">
-            <ShieldCheck className="size-3.5" />
-            Kode Referensi
+      <Tabs value={mode} onValueChange={(v) => setMode(v as LookupMode)} className="w-full">
+        <TabsList className="grid w-full grid-cols-2 bg-paper-2">
+          <TabsTrigger value="kode" className="h-9 data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-ink">
+            Pakai kode referensi
           </TabsTrigger>
-          <TabsTrigger value="otp" className="gap-1.5 rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">
-            <Search className="size-3.5" />
-            Lupa Kode
+          <TabsTrigger value="otp" className="h-9 data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-ink">
+            Pakai nomor WhatsApp
           </TabsTrigger>
         </TabsList>
 
-        <form onSubmit={handleCek} className="mt-5">
-          <TabsContent value="kode" className="space-y-1.5">
-            <Label htmlFor="kode" className="text-sm font-medium">Kode Referensi</Label>
+        <form onSubmit={handleCek} className="mt-6 rounded-xl border border-line bg-card p-5 sm:p-6">
+          <TabsContent value="kode" className="mt-0 space-y-2">
+            <Label htmlFor="kode">Kode referensi</Label>
             <Input
               id="kode"
               value={kode}
               onChange={(e) => setKode(e.target.value.toUpperCase())}
               placeholder="SRT-XXXXXX"
-              className="h-12 rounded-xl border-secondary bg-card font-mono text-base tracking-wider shadow-sm transition-all focus-visible:ring-primary/30 focus-visible:shadow-md"
+              className="h-12 font-mono text-lg tracking-wider"
               autoComplete="off"
               spellCheck={false}
               maxLength={20}
+              aria-describedby="kode-bantuan"
             />
-            <p className="text-xs text-muted-foreground">
-              Format: <span className="font-mono font-medium">SRT-XXXXXX</span> (6 karakter setelah strip).
+            <p id="kode-bantuan" className="text-sm text-ink-soft">
+              Diawali <span className="font-mono">SRT-</span> lalu 6 huruf/angka.
             </p>
           </TabsContent>
 
-          <TabsContent value="otp" className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="kontak" className="text-sm font-medium">Nomor WhatsApp</Label>
+          <TabsContent value="otp" className="mt-0 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="kontak">Nomor WhatsApp</Label>
               <div className="flex gap-2">
                 <Input
                   id="kontak"
                   value={kontak}
                   onChange={(e) => { setKontak(e.target.value); setOtpSent(false); setOtpInput(""); }}
-                  placeholder="0812xxxx"
+                  placeholder="08xxxxxxxxxx"
                   inputMode="tel"
                   autoComplete="tel"
                   maxLength={20}
                   disabled={otpSent}
-                  className="h-12 rounded-xl border-secondary bg-card shadow-sm transition-all focus-visible:ring-primary/30 focus-visible:shadow-md"
+                  className="h-12"
                 />
-                {!otpSent && (
-                  <Button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={sendingOtp || kontak.length < 9}
-                    className="h-12 px-6 rounded-xl shrink-0"
-                  >
-                    {sendingOtp ? <Loader2 className="size-4 animate-spin" /> : "Kirim OTP"}
+                {otpSent ? (
+                  <Button type="button" variant="outline" onClick={() => { setOtpSent(false); setOtpInput(""); }} className="h-12 shrink-0">
+                    Ganti nomor
                   </Button>
-                )}
-                {otpSent && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => { setOtpSent(false); setOtpInput(""); }}
-                    className="h-12 px-4 rounded-xl shrink-0"
-                  >
-                    Ganti WA
+                ) : (
+                  <Button type="button" onClick={handleSendOtp} disabled={sendingOtp || kontak.length < 9} className="h-12 shrink-0 px-5">
+                    {sendingOtp ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+                    {sendingOtp ? "Mengirim" : "Kirim kode"}
                   </Button>
                 )}
               </div>
             </div>
-            
             {otpSent && (
-              <div className="space-y-1.5">
-                <Label htmlFor="otpInput" className="text-sm font-medium">6-Digit OTP</Label>
+              <div className="space-y-2">
+                <Label htmlFor="otpInput">Kode 6 digit dari WhatsApp</Label>
                 <Input
                   id="otpInput"
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="______"
+                  placeholder="000000"
                   maxLength={6}
                   inputMode="numeric"
-                  pattern="[0-9]*"
-                  className="h-12 text-center text-xl tracking-widest rounded-xl border-secondary bg-card shadow-sm transition-all focus-visible:ring-primary/30 focus-visible:shadow-md"
+                  autoComplete="one-time-code"
+                  className="h-12 text-center font-mono text-2xl tracking-[0.4em]"
                   autoFocus
                 />
+                <button
+                  type="button"
+                  onClick={handleSendOtp}
+                  disabled={sendingOtp || resendCooldown > 0}
+                  className="text-sm font-medium text-ink underline underline-offset-4 disabled:text-ink-soft disabled:no-underline"
+                >
+                  {resendCooldown > 0 ? `Kirim ulang dalam ${resendCooldown} detik` : "Kirim ulang kode"}
+                </button>
               </div>
             )}
-            <p className="rounded-lg bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
-              Pastikan nomor WhatsApp Anda aktif untuk menerima OTP.
-            </p>
           </TabsContent>
 
-          {!otpSent || mode === "kode" ? (
+          {(mode === "kode" || otpSent) && (
             <Button
               type="submit"
               size="lg"
-              disabled={loading || sendingOtp}
-              className="btn-press mt-5 w-full rounded-full bg-primary shadow-md hover:bg-primary/90 hover:shadow-lg transition-all h-12"
+              disabled={loading || (mode === "otp" && otpInput.length !== 6)}
+              className="mt-5 w-full"
             >
-              {loading || sendingOtp ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  {sendingOtp ? "Mengirim OTP..." : "Mencari..."}
-                </>
-              ) : (
-                <>
-                  <Search className="size-4" />
-                  {mode === "kode" ? "Cari Status" : "Kirim Kode OTP"}
-                </>
-              )}
+              {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {loading ? "Mencari pendaftaran" : "Tampilkan status"}
             </Button>
-          ) : (
-            <div className="flex flex-col gap-2 mt-5">
-              <Button
-                type="submit"
-                size="lg"
-                disabled={loading || otpInput.length !== 6}
-                className="btn-press w-full rounded-full bg-primary shadow-md hover:bg-primary/90 hover:shadow-lg transition-all h-12"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin mr-2" />
-                    Memverifikasi...
-                  </>
-                ) : (
-                  <>
-                    <Search className="size-4 mr-2" />
-                    Cari Status
-                  </>
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleSendOtp}
-                disabled={sendingOtp || resendCooldown > 0}
-                className="w-full rounded-full h-12"
-              >
-                {resendCooldown > 0
-                  ? `Kirim Ulang Kode (${resendCooldown}s)`
-                  : "Kirim Ulang Kode"}
-              </Button>
-            </div>
           )}
         </form>
       </Tabs>
 
-      {/* "Lihat Riwayat Saya" — opens the VolunteerHistory dialog (Task 9-A).
-          Prefilled with whatever kontak + nama lengkap the user has typed on
-          the "kombinasi" tab, so they don't have to re-type them. */}
-      <div className="mt-5 rounded-xl border border-dashed border-secondary bg-secondary/20 p-4 text-center">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setHistoryOpen(true)}
-          className="btn-press gap-1.5 rounded-full border-primary/30 bg-card text-pink-primary hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all"
-        >
-          <History className="size-4" />
-          Lihat Riwayat Saya
-        </Button>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Sudah pernah ikut event Saratrasaa? Lihat semua riwayat pendaftaranmu di sini.
-        </p>
+      <p className="mt-5 text-sm text-ink-soft">
+        Pernah ikut beberapa kegiatan?{" "}
+        <button type="button" onClick={() => setHistoryOpen(true)} className="font-semibold text-ink underline underline-offset-4">
+          Lihat semua riwayat pendaftaranmu
+        </button>
+      </p>
+
+      <VolunteerHistory open={historyOpen} onOpenChange={setHistoryOpen} initialKontak={kontak} />
+
+      <div aria-live="polite">
+        {loading && (
+          <div className="mt-8" aria-busy="true">
+            <TicketSkeleton />
+          </div>
+        )}
+        {notFound && <NotFoundCard mode={mode} onLihatRiwayat={() => setHistoryOpen(true)} />}
+        {result && (
+          <div className="mt-8">
+            <ResultView pendaftar={result} onReload={() => reloadByKode(result.kodeReferensi)} />
+          </div>
+        )}
       </div>
-
-      <VolunteerHistory
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        initialKontak={kontak}
-      />
-
-      {/* Loading — TicketSkeleton mirrors the verified TicketCard layout so
-          the user sees the ticket "appearing" in place rather than the
-          layout collapsing and jumping when the real card arrives. */}
-      {loading && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="mt-6"
-          aria-busy="true"
-          aria-live="polite"
-        >
-          <TicketSkeleton />
-        </motion.div>
-      )}
-
-      {/* 404 — warm not-found card with shake animation + CTA */}
-      {notFound && (
-        <NotFoundCard
-          mode={mode}
-          onLihatRiwayat={() => setHistoryOpen(true)}
-        />
-      )}
-
-      {/* Result — fade-in */}
-      {result && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="mt-6"
-        >
-          <ResultView pendaftar={result} onReload={handleCek} />
-        </motion.div>
-      )}
     </section>
   );
 }
 
-function NotFoundCard({
-  mode,
-  onLihatRiwayat,
-}: {
-  mode: LookupMode;
-  onLihatRiwayat: () => void;
-}) {
-  const reduceMotion = useReducedMotion();
-
-  // A friendlier not-found state than the previous tiny inline card.
-  // Features:
-  //   - Larger Search icon with a subtle shake animation (one-shot, ~600ms)
-  //     — communicates "not quite right, try again" without being annoying.
-  //   - Decorative pink blob behind the icon for warmth.
-  //   - Two concrete suggestions based on which lookup mode the user was in:
-  //     * kode mode      → "Cek kembali 6 karakter setelah SRT-"
-  //     * kombinasi mode → "Pastikan nomor HP aktif + nama lengkap sesuai KTP"
-  //   - "Coba Lihat Riwayat" CTA → opens the VolunteerHistory dialog so the
-  //     user can browse ALL their past registrations (often the real reason
-  //     they're searching — they forgot which kode belongs to which event).
+function NotFoundCard({ mode, onLihatRiwayat }: { mode: LookupMode; onLihatRiwayat: () => void }) {
   return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="mt-6"
-      role="status"
-      aria-live="polite"
-    >
-      <Card className="relative overflow-hidden border-secondary bg-gradient-to-br from-secondary/30 via-secondary/10 to-transparent shadow-md">
-        {/* Decorative pink blob — top-right, very faint */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-primary/8 blur-2xl"
-        />
-        <CardContent className="relative flex flex-col items-center gap-4 pt-8 text-center sm:items-start sm:text-left">
-          {/* Larger Search icon with one-shot shake animation */}
-          <div className="relative inline-flex size-16 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-inset ring-primary/15">
-            <Search
-              className={
-                "size-7 text-primary" +
-                (reduceMotion ? "" : " animate-shake-subtle")
-              }
-              aria-hidden
-            />
-          </div>
+    <div className="mt-8 rounded-xl border border-line bg-card p-6" role="status">
+      <p className="font-display text-xl text-ink">Pendaftaran tidak ditemukan</p>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+        {mode === "kode" ? (
+          <>
+            <li>Periksa lagi 6 karakter setelah <span className="font-mono">SRT-</span>. Huruf O dan angka 0 tidak dipakai.</li>
+            <li>Kode ada di halaman pembayaran dan pesan WhatsApp konfirmasi.</li>
+          </>
+        ) : (
+          <li>Gunakan nomor WhatsApp kontak utama (peserta pertama) saat mendaftar.</li>
+        )}
+      </ul>
+      <Button type="button" variant="outline" onClick={onLihatRiwayat} className="mt-5">
+        Cari lewat riwayat pendaftaran
+      </Button>
+    </div>
+  );
+}
 
-          <div className="space-y-1.5">
-            <p className="font-display text-lg font-bold text-foreground">
-              Pendaftaran tidak ditemukan
-            </p>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Hmm, kami nggak nemu pendaftaran dengan data itu. Coba cek
-              sekali lagi — atau lihat riwayat semua pendaftaranmu lewat
-              tombol di bawah.
-            </p>
-          </div>
+function StatusHeader({ label, tone, kode }: { label: string; tone: "ok" | "wait" | "bad" | "muted"; kode: string }) {
+  const cls = {
+    ok: "bg-[#E3F2EA] text-success",
+    wait: "bg-[#FBEBD3] text-pending",
+    bad: "bg-[#F8E1E2] text-rejected",
+    muted: "bg-paper-2 text-ink-soft",
+  }[tone];
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${cls}`}>{label}</span>
+      <span className="font-mono text-sm text-ink-soft">{kode}</span>
+    </div>
+  );
+}
 
-          {/* Suggestions list — concrete actionable tips */}
-          <div className="w-full rounded-xl border border-secondary/60 bg-card/70 p-3 text-left">
-            <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Lightbulb className="size-3.5" aria-hidden />
-              Coba cek hal berikut
-            </p>
-            <ul className="space-y-1 text-xs text-muted-foreground sm:text-sm">
-              {mode === "kode" ? (
-                <>
-                  <li className="flex items-start gap-1.5">
-                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-primary/60" aria-hidden />
-                    Format kode: <span className="font-mono font-medium text-foreground">SRT-XXXXXX</span> (6 karakter setelah strip).
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-primary/60" aria-hidden />
-                    Pastikan huruf besar/kecil nggak keliru (kode selalu huruf besar).
-                  </li>
-                </>
-              ) : (
-                <>
-                  <li className="flex items-start gap-1.5">
-                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-primary/60" aria-hidden />
-                    Nomor WhatsApp harus yang terdaftar.
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-primary/60" aria-hidden />
-                    Pastikan kode OTP benar dan belum kadaluwarsa (berlaku 5 menit).
-                  </li>
-                </>
-              )}
-            </ul>
-          </div>
+/** Unggah foto diri peserta yang belum punya foto (dipakai panitia saat check-in). */
+function SelfieUploader({ pendaftar, onDone }: { pendaftar: PendaftarResult; onDone: () => void }) {
+  const [busy, setBusy] = React.useState<number | null>(null);
+  const missing = (pendaftar.peserta ?? []).filter((p) => !p.fotoDiriUrl && p.urutan);
+  if (missing.length === 0) return null;
 
-          <div className="flex w-full flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onLihatRiwayat}
-              className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-full border-primary/30 bg-card text-pink-primary hover:bg-primary hover:text-primary-foreground hover:border-primary sm:w-auto"
-            >
-              <History className="size-4" aria-hidden />
-              Coba Lihat Riwayat
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+  async function upload(urutan: number, file: File) {
+    if (!["image/jpeg", "image/png"].includes(file.type)) return toast.error("Foto harus JPG atau PNG.");
+    if (file.size > 2 * 1024 * 1024) return toast.error("Ukuran foto maksimal 2 MB.");
+    setBusy(urutan);
+    try {
+      const dataUrl = await new Promise<string>((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result as string);
+        r.onerror = () => rej(new Error("baca"));
+        r.readAsDataURL(file);
+      });
+      const res = await fetch("/api/upload-selfie", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kodeReferensi: pendaftar.kodeReferensi, urutan, file: dataUrl }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Gagal");
+      toast.success("Foto tersimpan.");
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error && e.message !== "baca" ? e.message : "Foto gagal diunggah. Coba lagi.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-dashed border-input bg-card p-5">
+      <p className="font-semibold text-ink">Foto diri belum lengkap</p>
+      <p className="mt-1 text-sm text-ink-soft">Panitia memakai foto ini untuk mencocokkan peserta saat check-in.</p>
+      <ul className="mt-4 divide-y divide-line">
+        {missing.map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+            <span className="text-sm text-ink">{p.namaLengkap}</span>
+            <label className="inline-flex h-10 items-center rounded-md border border-input px-3 text-sm font-semibold text-ink hover:bg-paper-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
+              {busy === p.urutan ? "Mengunggah" : "Pilih foto"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="user"
+                className="sr-only"
+                disabled={busy !== null}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f && p.urutan) upload(p.urutan, f);
+                }}
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 function ResultView({ pendaftar, onReload }: { pendaftar: PendaftarResult; onReload: () => void }) {
+  const [checking, setChecking] = React.useState(false);
+
+  async function cekBayar() {
+    setChecking(true);
+    try {
+      const res = await fetch("/api/konfirmasi-pembayaran", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kodeReferensi: pendaftar.kodeReferensi }),
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.status === "verified") {
+        toast.success("Pembayaran diterima. Tiketmu sudah aktif.");
+        onReload();
+      } else {
+        toast.info("Pembayaran belum masuk.");
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
+
   if (pendaftar.status === "verified") {
     return (
       <div className="space-y-5">
-        <div className="flex items-center justify-center gap-2">
-          <Badge className="border-success/20 bg-success/15 text-success">
-            <ShieldCheck className="size-3" />
-            Terverifikasi
-          </Badge>
-        </div>
+        <StatusHeader label="Lunas, tiket aktif" tone="ok" kode={pendaftar.kodeReferensi} />
         <TicketCard pendaftar={pendaftar} />
+        <SelfieUploader pendaftar={pendaftar} onDone={onReload} />
       </div>
     );
   }
 
   if (pendaftar.status === "pending_payment") {
     return (
-      <Card className="border-amber/30 bg-amber/5">
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex items-center gap-2">
-            <Badge className="border-amber/40 bg-amber/15 text-pending">
-              Menunggu Pembayaran
-            </Badge>
-            <span className="font-mono text-xs text-muted-foreground">
-              {pendaftar.kodeReferensi}
-            </span>
-          </div>
-          <div className="space-y-2 text-sm text-ink">
-            <p>
-              Selesaikan pembayaran{" "}
-              <strong className="font-mono">{formatIDR(pendaftar.totalBayar)}</strong>{" "}
-              ke QRIS.
-            </p>
-            <p>
-              Transfer PERSIS sampai 3 digit terakhir{" "}
-              (<strong className="font-mono text-pending">{pendaftar.kodeUnik}</strong>).
-              Verifikasi otomatis biasanya beberapa menit setelah transfer.
-            </p>
-            {!pendaftar.buktiTransfer && (
-              <p className="rounded-md bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
-                Belum upload bukti transfer? Unggah di halaman Daftar dengan kode referensi kamu.
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-5">
+        <StatusHeader label="Menunggu pembayaran" tone="wait" kode={pendaftar.kodeReferensi} />
+        <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
+          <p className="text-sm text-ink-soft">{pendaftar.event.judul}</p>
+          <p className="mt-1 font-mono text-3xl font-semibold text-ink">{formatIDR(pendaftar.totalBayar)}</p>
+          <p className="mt-2 text-sm text-ink-soft">
+            Bayar persis sesuai nominal ini. Status berubah otomatis beberapa saat setelah pembayaran berhasil.
+          </p>
+          {pendaftar.qrImageUrl && (
+            <img
+              src={pendaftar.qrImageUrl}
+              alt={`QRIS pembayaran ${pendaftar.kodeReferensi}`}
+              width={240}
+              height={240}
+              className="mx-auto mt-5 size-60 rounded-md border border-line bg-white p-2"
+            />
+          )}
+          <Button type="button" onClick={cekBayar} disabled={checking} className="mt-5 w-full" size="lg">
+            {checking && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {checking ? "Memeriksa" : "Saya sudah bayar, periksa sekarang"}
+          </Button>
+        </div>
+        <SelfieUploader pendaftar={pendaftar} onDone={onReload} />
+      </div>
     );
   }
 
-  // rejected
-  return (
-    <Card className="border-rejected/30 bg-rejected/5">
-      <CardContent className="space-y-3 pt-6">
-        <div className="flex items-center gap-2">
-          <Badge className="border-rejected/30 bg-rejected/15 text-rejected">
-            Ditolak
-          </Badge>
-          <span className="font-mono text-xs text-muted-foreground">
-            {pendaftar.kodeReferensi}
-          </span>
-        </div>
-        <p className="text-sm text-ink">
-          Maaf, pembayaranmu belum terverifikasi. Hubungi admin di Instagram{" "}
-          <a
-            href="https://instagram.com/saratrasaaa"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-pink-primary hover:underline"
-          >
+  if (pendaftar.status === "failed") {
+    return (
+      <div className="space-y-4 rounded-xl border border-line bg-card p-5 sm:p-6">
+        <StatusHeader label="Kedaluwarsa" tone="muted" kode={pendaftar.kodeReferensi} />
+        <p className="text-ink">
+          Waktu pembayaran untuk pendaftaran ini sudah habis, jadi tempatnya dilepas untuk orang lain.
+        </p>
+        <p className="text-sm text-ink-soft">
+          Kalau kamu sudah membayar tetapi status ini muncul, kirim DM ke{" "}
+          <a href="https://instagram.com/saratrasaaa" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">
             @saratrasaaa
           </a>{" "}
-          untuk bantuan.
+          dengan menyertakan kode di atas dan bukti pembayaran.
         </p>
-        {pendaftar.catatanAdmin && (
-          <div className="rounded-lg border border-rejected/20 bg-card p-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-rejected">
-              Catatan dari admin
-            </p>
-            <p className="text-sm text-ink">{pendaftar.catatanAdmin}</p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 rounded-xl border border-line bg-card p-5 sm:p-6">
+      <StatusHeader label="Ditolak panitia" tone="bad" kode={pendaftar.kodeReferensi} />
+      {pendaftar.catatanAdmin && (
+        <div>
+          <p className="text-sm font-semibold text-ink">Catatan panitia</p>
+          <p className="mt-1 text-ink">{pendaftar.catatanAdmin}</p>
+        </div>
+      )}
+      <p className="text-sm text-ink-soft">
+        Butuh penjelasan? Hubungi{" "}
+        <a href="https://instagram.com/saratrasaaa" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">
+          @saratrasaaa
+        </a>
+        .
+      </p>
+    </div>
   );
 }
 

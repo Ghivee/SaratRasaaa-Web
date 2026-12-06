@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * CheckInDialog — Saratrasaa (Task 10-A)
+ * CheckInDialog, Saratrasaa (Task 10-A)
  *
  * A large modal that hosts the QRScanner + a live "recent check-ins" list
  * + a compact stats summary. Opened from the "Check-in" tab in AdminPanel
@@ -24,7 +24,7 @@
  *
  * Security:
  *   - The admin token is forwarded as `X-Admin-Token` on every fetch.
- *   - Server rejects with 401 if missing/wrong — we close the dialog and
+ *   - Server rejects with 401 if missing/wrong, we close the dialog and
  *     toast an error in that case (the parent admin panel will then log
  *     the admin out).
  */
@@ -266,7 +266,7 @@ export function CheckInDialog({
         }}
       >
         {/* Header */}
-        <DialogHeader className="px-4 sm:px-6 py-4 border-b bg-gradient-to-r from-pink-soft/40 to-amber/5">
+        <DialogHeader className="px-4 sm:px-6 py-4 border-b bg-paper-2">
           <div className="flex items-center justify-between gap-3 pr-8">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-pink-primary/15">
@@ -293,14 +293,14 @@ export function CheckInDialog({
           </div>
         </DialogHeader>
 
-        {/* Body — 2-column on lg, stacked on mobile */}
+        {/* Body, 2-column on lg, stacked on mobile */}
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-0 overflow-y-auto max-h-[calc(95vh-72px)] lg:min-h-[600px]">
-          {/* LEFT — Scanner */}
+          {/* LEFT, Scanner */}
           <div className="lg:col-span-3 p-4 sm:p-6 lg:p-8 border-b lg:border-b-0 lg:border-r bg-card/30">
             <QRScanner token={token} onCheckIn={handleCheckIn} />
           </div>
 
-          {/* RIGHT — Stats + Recent */}
+          {/* RIGHT, Stats + Recent */}
           <div className="lg:col-span-2 p-4 sm:p-6 lg:p-8 space-y-5 bg-background">
             {/* Stats summary */}
             <section className="space-y-3">
@@ -348,7 +348,7 @@ export function CheckInDialog({
 
               {/* Per-event breakdown */}
               <div className="rounded-lg border border-border bg-card/40 overflow-hidden">
-                <div className="px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground border-b bg-muted/30">
+                <div className="px-3 py-2 text-xs  text-muted-foreground border-b bg-muted/30">
                   Per Event
                 </div>
                 {statsLoading ? (

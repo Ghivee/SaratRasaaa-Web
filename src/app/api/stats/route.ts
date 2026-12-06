@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
  *
  * Public aggregate statistics for the beranda stats dashboard.
  * Returns: total events closed (history), total verified volunteers,
- * total kg of waste collected (mock — from recap text parsing), and
+ * total kg of waste collected (mock, from recap text parsing), and
  * count of upcoming events.
  */
 export async function GET() {

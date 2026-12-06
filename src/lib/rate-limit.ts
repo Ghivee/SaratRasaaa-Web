@@ -22,7 +22,7 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
-/** Periodic cleanup — drop stale buckets every 5 minutes to avoid memory growth. */
+/** Periodic cleanup, drop stale buckets every 5 minutes to avoid memory growth. */
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
 let lastCleanup = Date.now();
 

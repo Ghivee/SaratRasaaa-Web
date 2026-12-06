@@ -4,13 +4,13 @@ import { db } from "@/lib/db";
 /**
  * GET /api/leaderboard?limit=10
  *
- * Public endpoint (no auth) — returns the top volunteers (ranked by number
+ * Public endpoint (no auth), returns the top volunteers (ranked by number
  * of verified event registrations) plus a community-impact summary that
  * powers the LeaderboardSection on the beranda.
  *
  * Volunteers are aggregated by their `kontak` (phone) field so that the
  * same person registering for multiple events is counted as ONE volunteer.
- * The phone number itself is NEVER returned — only the display `nama` and
+ * The phone number itself is NEVER returned, only the display `nama` and
  * the initials derived from it.
  *
  * Ranking:
@@ -29,7 +29,7 @@ import { db } from "@/lib/db";
  *         firstEvent, recentEvent }
  *     ],
  *     communityImpact: {
- *       totalVolunteers, totalEvents, totalParticipants, totalHoursSaved,
+ *       totalVolunteers, totalEvents, totalParticipants,
  *       trashCollected, treesPlanted, bloodBags
  *     }
  *   }
@@ -38,7 +38,6 @@ import { db } from "@/lib/db";
  *   - totalVolunteers   : distinct kontak among verified pendaftar
  *   - totalEvents       : count of closed events
  *   - totalParticipants : sum of jumlahOrang from verified pendaftar
- *   - totalHoursSaved   : totalParticipants * 5  (~5 volunteer-hours / event)
  *   - trashCollected / treesPlanted / bloodBags :
  *       parse the recap text of each closed event for an explicit number
  *       ("24 karung", "120 pohon", "80 kantong"); if the recap doesn't
@@ -51,9 +50,6 @@ const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
 /** Per-category default counts when the recap doesn't contain a number. */
-const DEFAULT_TRASH_PER_EVENT = 15;
-const DEFAULT_TREES_PER_EVENT = 50;
-const DEFAULT_BLOOD_PER_EVENT = 30;
 
 /**
  * Shape of a verified-pendaftar row + its parent event, as fetched from
@@ -109,14 +105,14 @@ function deriveEventImpact(judul: string, recap: string | null): ImpactNumber {
     text.includes("sampah")
   ) {
     const m = text.match(/(\d+)\s*(?:karung|sak|kantong)/);
-    result.trash = m ? parseInt(m[1], 10) : DEFAULT_TRASH_PER_EVENT;
+    result.trash = m ? parseInt(m[1], 10) : 0;
     return result;
   }
 
   // Blood: Donor / darah
   if (text.includes("donor") || text.includes("darah")) {
     const m = text.match(/(\d+)\s*(?:kantong|kantung|pompa)/);
-    result.blood = m ? parseInt(m[1], 10) : DEFAULT_BLOOD_PER_EVENT;
+    result.blood = m ? parseInt(m[1], 10) : 0;
     return result;
   }
 
@@ -128,7 +124,7 @@ function deriveEventImpact(judul: string, recap: string | null): ImpactNumber {
     text.includes("bibit")
   ) {
     const m = text.match(/(\d+)\s*(?:pohon|batang|mangrove|bibit)/);
-    result.trees = m ? parseInt(m[1], 10) : DEFAULT_TREES_PER_EVENT;
+    result.trees = m ? parseInt(m[1], 10) : 0;
     return result;
   }
 
@@ -227,7 +223,6 @@ export async function GET(req: NextRequest) {
       (sum, r) => sum + r.jumlahOrang,
       0,
     );
-    const totalHoursSaved = totalParticipants * 5;
 
     // Count closed events + parse impact from their recap.
     const closedEvents = await db.event.findMany({
@@ -253,7 +248,6 @@ export async function GET(req: NextRequest) {
           totalVolunteers,
           totalEvents,
           totalParticipants,
-          totalHoursSaved,
           trashCollected,
           treesPlanted,
           bloodBags,

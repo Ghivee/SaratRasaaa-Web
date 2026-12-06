@@ -4,7 +4,7 @@ import { verifyAdminToken, getClientIp, acquireLock } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
 
 /**
- * Admin check-in endpoint — used by the QR scanner at event entry.
+ * Admin check-in endpoint, used by the QR scanner at event entry.
  *
  * POST /api/admin/check-in
  *   headers: X-Admin-Token: <token>
@@ -18,25 +18,25 @@ import { rateLimit } from "@/lib/rate-limit";
  *   2nd element as the kode. Otherwise we treat the raw value as the kode.
  *
  * Response:
- *   200 — { ok: true, pendaftar: {...}, alreadyCheckedIn: boolean }
- *   400 — { ok: false, error: "Kode tidak valid" }
- *   401 — { error: "Token admin tidak valid." }
- *   404 — { ok: false, error: "Pendaftar tidak ditemukan" }
- *   429 — { error: "Terlalu banyak scan. Tunggu sebentar." }
+ *   200, { ok: true, pendaftar: {...}, alreadyCheckedIn: boolean }
+ *   400, { ok: false, error: "Kode tidak valid" }
+ *   401, { error: "Token admin tidak valid." }
+ *   404, { ok: false, error: "Pendaftar tidak ditemukan" }
+ *   429, { error: "Terlalu banyak scan. Tunggu sebentar." }
  *
- * Check-in throughput is higher than the public routes — 30 req/min/IP —
+ * Check-in throughput is higher than the public routes, 30 req/min/IP,
  * because admins scan many tickets in quick succession at event entry.
  *
  * Status semantics (per task spec):
  *   - verified         → check-in allowed, success overlay (green)
- *   - pending_payment  → warn admin (amber) — pendaftar belum diverifikasi
+ *   - pending_payment  → warn admin (amber), pendaftar belum diverifikasi
  *   - rejected         → reject check-in (red)
  *
  * The check-in is recorded as a CheckIn row regardless of status (so the
  * admin has an audit trail of all scans), but the response reflects the
  * pendaftar's current status so the UI can show the right overlay.
  *
- * Note: We don't dedupe — repeated scans of the same ticket are all logged
+ * Note: We don't dedupe, repeated scans of the same ticket are all logged
  * (each gets its own CheckIn row). The `alreadyCheckedIn` flag in the
  * response lets the admin see "this ticket was already scanned" by checking
  * for prior CheckIn rows for the same kodeReferensi (excluding the current
@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
   try {
     // Lock briefly to avoid a race between two admins scanning the same
     // ticket at the same moment (would otherwise create two CheckIn rows
-    // with identical timestamps — not harmful, just messy).
+    // with identical timestamps, not harmful, just messy).
     const release = await acquireLock(`checkin:${kode}`, 3000);
     try {
       const pendaftar = await db.pendaftar.findUnique({

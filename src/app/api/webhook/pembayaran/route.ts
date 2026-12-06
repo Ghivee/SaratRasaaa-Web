@@ -1,5 +1,5 @@
 /**
- * Saratrasaa — Webhook pembayaran (POST /api/webhook/pembayaran)
+ * Saratrasaa, Webhook pembayaran (POST /api/webhook/pembayaran)
  *
  * Security fix #1 from the brief review: WEBHOOK SPOOFING.
  *
@@ -25,7 +25,6 @@ import {
   verifyWebhookSignature,
   isWebhookIpAllowed,
   getClientIp,
-  acquireLock,
 } from "@/lib/security";
 
 const LOG_TAG = "[webhook:pembayaran]";
@@ -86,7 +85,7 @@ export async function POST(req: NextRequest) {
   /* ------------------------------------------------------------------ */
   /* 1. Read the raw body ONCE as a Buffer.                              */
   /*    We reuse this exact buffer for both signature verification AND   */
-  /*    JSON parsing — calling req.json() separately would re-read the   */
+  /*    JSON parsing, calling req.json() separately would re-read the   */
   /*    stream and the signature would never match.                      */
   /* ------------------------------------------------------------------ */
   let rawBody: Buffer;
@@ -121,7 +120,7 @@ export async function POST(req: NextRequest) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* 3. IP allowlist — defense in depth.                                 */
+  /* 3. IP allowlist, defense in depth.                                 */
   /* ------------------------------------------------------------------ */
   if (!isWebhookIpAllowed(clientIp)) {
     log(clientIp, null, "n/a", "reason=ip_denied");
@@ -167,22 +166,32 @@ export async function POST(req: NextRequest) {
   /*    Prevents two concurrent webhook deliveries for the same nominal  */
   /*    from both matching and double-verifying (race condition fix).    */
   /* ------------------------------------------------------------------ */
-  const release = await acquireLock("webhook:pembayaran");
-  try {
-    // Match by trxId directly first. If no trxId or no match, fallback to amount.
-    let match = null;
-    
+  {
+    // Dengan trxId: hanya cocokkan trxId itu (pengiriman ulang webhook yang
+    // sama tidak boleh memverifikasi pendaftar lain yang kebetulan nominalnya
+    // sama). Tanpa trxId: pakai nominal unik, tertua dulu.
+    let match: { kodeReferensi: string; status: string; totalBayar: number } | null = null;
     if (trxId) {
       match = await db.pendaftar.findFirst({
-        where: { trxId, status: "pending_payment" },
-        orderBy: { createdAt: "asc" },
+        where: { trxId },
+        select: { kodeReferensi: true, status: true, totalBayar: true },
       });
-    }
-
-    if (!match) {
+      if (match && match.status !== "pending_payment") {
+        log(clientIp, amount, "n/a", `reason=already_${match.status} kode=${match.kodeReferensi}`);
+        return NextResponse.json({ ok: true, verified: match.status === "verified", duplicate: true });
+      }
+      if (match && match.totalBayar !== amount) {
+        log(clientIp, amount, "false", `reason=amount_mismatch kode=${match.kodeReferensi}`);
+        await db.webhookLog.create({
+          data: { ip: clientIp, amount, signatureOk: true, ipOk: true, matchedKode: match.kodeReferensi, reason: "amount_mismatch", rawPayload: rawBody.toString("utf8").slice(0, 4000) },
+        }).catch(() => {});
+        return NextResponse.json({ ok: true, verified: false, note: "Nominal tidak cocok." });
+      }
+    } else {
       match = await db.pendaftar.findFirst({
         where: { totalBayar: amount, status: "pending_payment" },
         orderBy: { createdAt: "asc" },
+        select: { kodeReferensi: true, status: true, totalBayar: true },
       });
     }
 
@@ -214,13 +223,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await db.pendaftar.update({
-      where: { kodeReferensi: match.kodeReferensi },
-      data: {
-        status: "verified",
-        verifiedAt: new Date(),
-      },
+    // Update bersyarat = atomik lintas instance: hanya satu pengiriman yang menang.
+    const upd = await db.pendaftar.updateMany({
+      where: { kodeReferensi: match.kodeReferensi, status: "pending_payment" },
+      data: { status: "verified", verifiedAt: new Date() },
     });
+    if (upd.count === 0) {
+      return NextResponse.json({ ok: true, verified: true, duplicate: true });
+    }
 
     // Keuangan is dynamically calculated in the admin API based on verified pendaftars
 
@@ -248,7 +258,5 @@ export async function POST(req: NextRequest) {
       },
       { status: 200 },
     );
-  } finally {
-    release();
   }
 }

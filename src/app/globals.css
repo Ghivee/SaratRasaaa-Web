@@ -4,14 +4,28 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   SARATRASAA — Design Tokens (from brief §2.2)
-   Energik, hangat, modern, milik komunitas relawan muda.
+   SARATRASAAA, sistem desain v2 "kertas & tiket"
+   ------------------------------------------------------------
+   Alasan tiap keputusan (R-31):
+   - Warna: kertas krem hangat + tinta gelap kemerahan sebagai dasar,
+     pink SaratRasaaa sebagai SATU aksen untuk aksi utama. Pink digelapkan
+     ke #D61F5E supaya teks putih di atasnya lolos WCAG AA (5:1).
+   - Anggur (#3B1220) untuk permukaan gelap (footer, tiket, sidebar
+     admin): masih satu keluarga dengan pink, terasa mewah tanpa hitam pekat.
+   - Huruf: Fraunces (serif lembut, hangat) untuk judul memberi nada
+     editorial/majalah komunitas; Plus Jakarta Sans (dibuat di Jakarta)
+     untuk teks, jelas di layar kecil; JetBrains Mono hanya untuk kode
+     tiket SRT-XXXXXX dan angka nominal supaya mudah dibaca dan dicocokkan.
+   - Motif identitas: tepi tiket berlubang (perforasi) dipakai berulang
+     di kartu event, tiket, dan pemisah bagian.
+   - Tema terang tetap (bukan toggle): identitas "kertas cetak" adalah
+     inti merek, dan tiket dipakai di bawah matahari saat acara lapangan.
    ============================================================ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-fraunces);
   --font-mono: var(--font-jetbrains);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -47,119 +61,143 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* Saratrasaa brand tokens */
   --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
   --color-pink-primary: var(--pink-primary);
   --color-pink-soft: var(--pink-soft);
   --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-wine: var(--wine);
+  --color-wine-2: var(--wine-2);
+  --color-line: var(--line);
   --color-amber: var(--amber);
   --color-success: var(--success);
   --color-pending: var(--pending);
   --color-rejected: var(--rejected);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --radius: 0.875rem; /* 14px — rounded corners sedang */
+  /* Radius: 10px untuk kontrol, kartu memakai rounded-xl (14px).
+     Pill hanya untuk chip status. */
+  --radius: 0.625rem;
 
-  /* Saratrasaa palette */
-  --bg: #FFF6F2;            /* blush white — dasar halaman */
-  --pink-primary: #FF2D78;  /* hot pink — signature */
-  --pink-soft: #FFD6E5;     /* blush lembut */
-  --ink: #1F1115;           /* near-black hangat */
-  --amber: #FFB100;         /* amber — urgensi */
-  --success: #1F8A5F;       /* hijau — verified */
-  --pending: #B0793A;       /* amber gelap — pending */
-  --rejected: #C23B3B;      /* merah redup — rejected */
+  --paper: #FBF6F0;
+  --paper-2: #F3EAE1;
+  --bg: #FBF6F0;
+  --pink-primary: #D61F5E;
+  --pink-soft: #F8DCE5;
+  --ink: #1C1114;
+  --ink-soft: #5E4A50;   /* 7.4:1 di atas kertas */
+  --wine: #3B1220;
+  --wine-2: #52192D;
+  --line: #E7DAD0;
+  --amber: #B86E00;      /* teks amber AA di atas kertas */
+  --success: #17724E;
+  --pending: #8F5A1C;
+  --rejected: #B42F35;
 
-  /* shadcn mapping */
-  --background: #FFF6F2;
-  --foreground: #1F1115;
-  --card: #FFFFFF;
-  --card-foreground: #1F1115;
-  --popover: #FFFFFF;
-  --popover-foreground: #1F1115;
-  --primary: #FF2D78;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #FFFDFB;
+  --card-foreground: var(--ink);
+  --popover: #FFFDFB;
+  --popover-foreground: var(--ink);
+  --primary: var(--pink-primary);
   --primary-foreground: #FFFFFF;
-  --secondary: #FFD6E5;
-  --secondary-foreground: #1F1115;
-  --muted: #FBEEE8;
-  --muted-foreground: #6B4A52;
-  --accent: #FFD6E5;
-  --accent-foreground: #1F1115;
-  --destructive: #C23B3B;
-  --border: #F3D9DE;
-  --input: #F3D9DE;
-  --ring: #FF2D78;
-  --chart-1: #FF2D78;
-  --chart-2: #FFB100;
-  --chart-3: #1F8A5F;
-  --chart-4: #B0793A;
-  --chart-5: #C23B3B;
-  --sidebar: #FFF6F2;
-  --sidebar-foreground: #1F1115;
-  --sidebar-primary: #FF2D78;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #FFD6E5;
-  --sidebar-accent-foreground: #1F1115;
-  --sidebar-border: #F3D9DE;
-  --sidebar-ring: #FF2D78;
-}
-
-.dark {
-  --bg: #1A0F13;
-  --pink-primary: #FF4A8C;
-  --pink-soft: #4A2230;
-  --ink: #FFF6F2;
-  --amber: #FFB100;
-  --success: #2DB37A;
-  --pending: #D49A55;
-  --rejected: #E05858;
-
-  --background: #1A0F13;
-  --foreground: #FFF6F2;
-  --card: #28171C;
-  --card-foreground: #FFF6F2;
-  --popover: #28171C;
-  --popover-foreground: #FFF6F2;
-  --primary: #FF4A8C;
-  --primary-foreground: #1A0F13;
-  --secondary: #4A2230;
-  --secondary-foreground: #FFF6F2;
-  --muted: #341F25;
-  --muted-foreground: #C9A6AE;
-  --accent: #4A2230;
-  --accent-foreground: #FFF6F2;
-  --destructive: #E05858;
-  --border: #3D2228;
-  --input: #3D2228;
-  --ring: #FF4A8C;
-  --sidebar: #1A0F13;
-  --sidebar-foreground: #FFF6F2;
-  --sidebar-primary: #FF4A8C;
-  --sidebar-primary-foreground: #1A0F13;
-  --sidebar-accent: #4A2230;
-  --sidebar-accent-foreground: #FFF6F2;
-  --sidebar-border: #3D2228;
-  --sidebar-ring: #FF4A8C;
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--pink-soft);
+  --accent-foreground: var(--ink);
+  --destructive: var(--rejected);
+  --border: var(--line);
+  --input: #DCCDC2;
+  --ring: var(--pink-primary);
+  --chart-1: #D61F5E;
+  --chart-2: #3B1220;
+  --chart-3: #17724E;
+  --chart-4: #B86E00;
+  --chart-5: #9C8A90;
+  --sidebar: var(--wine);
+  --sidebar-foreground: #F6E9EE;
+  --sidebar-primary: #FFFFFF;
+  --sidebar-primary-foreground: var(--wine);
+  --sidebar-accent: var(--wine-2);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #5A2236;
+  --sidebar-ring: #F48FB1;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-inter), system-ui, sans-serif;
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+    font-feature-settings: "ss01" 1;
   }
-  h1, h2, h3, h4, h5, h6, .font-display {
-    font-family: var(--font-bricolage), system-ui, sans-serif;
-    letter-spacing: -0.02em;
+  h1, h2, h3, .font-display {
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+  h4, h5, h6 {
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
   .font-mono, .font-data {
     font-family: var(--font-jetbrains), ui-monospace, monospace;
     font-feature-settings: "tnum" 1, "zero" 1;
   }
+  /* R-39: semua kontrol aktif menunjukkan kursor tangan. */
+  a[href], button:not(:disabled), summary, select, label[for],
+  [role="button"], [role="tab"], [role="switch"], [role="menuitem"],
+  input[type="checkbox"], input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+  /* R-32: cincin fokus yang jelas untuk navigasi keyboard. */
+  :focus-visible {
+    outline: 2px solid var(--pink-primary);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--pink-soft); color: var(--ink); }
 }
+
+/* Motif tiket: tepi berlubang. Dipakai lewat class .perf-x (garis
+   perforasi horizontal) dan .ticket-notch (takik setengah lingkaran). */
+.perf-x {
+  background-image: radial-gradient(circle at 5px 50%, var(--paper) 3px, transparent 3.5px);
+  background-size: 14px 10px;
+  background-repeat: repeat-x;
+  height: 10px;
+}
+.ticket-notch { position: relative; }
+.ticket-notch::before,
+.ticket-notch::after {
+  content: "";
+  position: absolute;
+  top: var(--notch-y, 50%);
+  width: 22px; height: 22px;
+  border-radius: 9999px;
+  background: var(--notch-bg, var(--paper));
+  transform: translateY(-50%);
+}
+.ticket-notch::before { left: -11px; }
+.ticket-notch::after { right: -11px; }
+
+.text-balance { text-wrap: balance; }
+.text-pretty { text-wrap: pretty; }
 
   /* ============================================================
      Signature element — Ticket stub (perforated ticket, brief 2.5)
@@ -605,5 +643,39 @@ button[class~="bg-primary"]:not(:disabled):active {
   .animate-today-pulse,
   .animate-fab-float {
     animation: none;
+  }
+}
+
+
+/* ============================================================
+   v2: dekorasi berulang tanpa henti dimatikan (R-19, R-39).
+   Kelas-kelas ini masih dipakai di beberapa komponen lama; animasinya
+   dihentikan di sini supaya halaman tenang. Animasi fungsional (garis
+   pemindai QR, shimmer loading, getar saat salah) tetap jalan.
+   ============================================================ */
+.animate-float-slow,
+.animate-pulse-amber,
+.animate-ring-pulse,
+.animate-hue-shift,
+.animate-particle-float,
+.animate-float-vertical,
+.animate-bounce-chevron,
+.animate-pulse-ring-soft,
+.animate-sparkle-twinkle,
+.animate-crown-bob,
+.animate-sparkle-twinkle-soft,
+.animate-today-pulse,
+.animate-fab-float,
+.animate-qr-frame-pulse {
+  animation: none !important;
+}
+.card-hover:hover { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

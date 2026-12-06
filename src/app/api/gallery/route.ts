@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 /**
  * GET /api/gallery
  *
- * Public endpoint — returns all closed events with their recap + fotoDok
+ * Public endpoint, returns all closed events with their recap + fotoDok
  * for the public gallery view. Each item includes: id, judul, tanggal,
  * lokasi, recap, fotoDok (array), fotoCover.
  *
