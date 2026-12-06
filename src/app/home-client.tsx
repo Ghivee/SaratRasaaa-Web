@@ -253,7 +253,7 @@ function PublicApp({ initialKode, initialActiveEvent, initialTestimonis, dbDown 
       )}
 
       {view === "daftar" && (
-        <section className="container mx-auto px-4 py-8 md:py-12">
+        <section className="wrap py-10 md:py-14">
           <DaftarWizard
             activeEvent={activeLoading ? null : activeEvent}
             loading={activeLoading}
@@ -263,7 +263,7 @@ function PublicApp({ initialKode, initialActiveEvent, initialTestimonis, dbDown 
       )}
 
       {view === "cek-status" && (
-        <section className="container mx-auto px-4 py-8 md:py-12 max-w-3xl">
+        <section className="wrap max-w-3xl py-10 md:py-14">
           <CekStatus initialKode={initialKode} />
         </section>
       )}

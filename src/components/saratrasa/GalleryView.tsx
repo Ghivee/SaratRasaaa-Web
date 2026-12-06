@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from "react";
+import Image from "next/image";
 import { MapPin } from "lucide-react";
 import type { GalleryItem } from "./types";
 import { PhotoLightbox } from "./PhotoLightbox";
@@ -24,7 +25,7 @@ function GalleryBlock({ item }: { item: GalleryItem }) {
     <article className="grid gap-6 border-t border-line py-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12" aria-labelledby={`g-${item.id}`}>
       <div className="lg:sticky lg:top-24 lg:self-start">
         <p className="text-sm text-ink-soft">{fmtTanggal(item.tanggal, { day: "numeric", month: "long", year: "numeric" })}</p>
-        <h2 id={`g-${item.id}`} className="mt-1 font-display text-2xl text-ink sm:text-3xl">
+        <h2 id={`g-${item.id}`} className="t-h3 mt-2 text-ink">
           {item.judul}
         </h2>
         <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
@@ -41,7 +42,7 @@ function GalleryBlock({ item }: { item: GalleryItem }) {
       </div>
 
       {photos.length === 0 ? (
-        <div className="flex min-h-48 items-center justify-center rounded-xl bg-paper-2 p-6 text-center text-sm text-ink-soft">
+        <div className="flex min-h-48 items-center justify-center rounded-2xl bg-paper-2 p-6 text-center text-sm text-ink-soft">
           Foto dokumentasi kegiatan ini belum diunggah panitia.
         </div>
       ) : (
@@ -52,18 +53,17 @@ function GalleryBlock({ item }: { item: GalleryItem }) {
               type="button"
               onClick={() => setOpen(i)}
               className={
-                "group overflow-hidden rounded-lg bg-paper-2 " +
-                (i === 0 ? "col-span-2 row-span-2 sm:col-span-2" : "")
+                "group relative aspect-[4/3] overflow-hidden rounded-xl bg-paper-2 " +
+                (i === 0 ? "col-span-2 row-span-2 sm:col-span-2 sm:aspect-auto" : "")
               }
               aria-label={`Buka foto ${i + 1} dari ${photos.length}, ${item.judul}`}
             >
-              <img
+              <Image
                 src={src}
                 alt=""
-                loading="lazy"
-                width={600}
-                height={450}
-                className="aspect-[4/3] h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                fill
+                sizes={i === 0 ? "(min-width: 1024px) 40vw, 100vw" : "(min-width: 1024px) 20vw, 50vw"}
+                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
             </button>
           ))}
@@ -85,8 +85,8 @@ function GalleryBlock({ item }: { item: GalleryItem }) {
 
 export function GalleryView({ items = [], loading = false }: { items?: GalleryItem[]; loading?: boolean }) {
   return (
-    <section aria-labelledby="galeri-judul" className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-      <h1 id="galeri-judul" className="font-display text-4xl text-ink sm:text-5xl">
+    <section aria-labelledby="galeri-judul" className="wrap py-12 sm:py-16 lg:py-20">
+      <h1 id="galeri-judul" className="t-h2 text-ink">
         Galeri kegiatan
       </h1>
       <p className="mt-3 max-w-xl text-ink-soft">Dokumentasi dan rekap dari kegiatan yang sudah selesai.</p>

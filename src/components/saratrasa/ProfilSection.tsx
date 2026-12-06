@@ -1,5 +1,7 @@
 'use client';
 
+import Image from "next/image";
+
 /**
  * Profil komunitas: tata letak editorial dua kolom (foto tinggi + cerita),
  * nilai komunitas sebagai daftar bernomor biasa, bukan kartu ikon seragam.
@@ -21,46 +23,46 @@ const NILAI = [
 
 export function ProfilSection() {
   return (
-    <section id="tentang" aria-labelledby="tentang-judul">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-24">
-        <figure className="relative">
-          <img
-            src="/hero3.jpg"
-            alt="Relawan SaratRasaaa berfoto bersama siswa-siswi berseragam pramuka di aula sekolah"
-            width={1600}
-            height={1200}
-            loading="lazy"
-            className="aspect-[4/5] w-full rounded-xl object-cover lg:sticky lg:top-24"
-          />
-        </figure>
+    <section id="tentang" aria-labelledby="tentang-judul" className="border-t border-line">
+      <div className="wrap py-20 lg:py-28">
+        <h2 id="tentang-judul" className="t-h2 max-w-[18ch] text-balance text-ink">
+          Berawal dari ajakan sederhana ke teman-teman terdekat.
+        </h2>
 
-        <div className="lg:pt-6">
-          <h2 id="tentang-judul" className="text-balance font-display text-3xl leading-tight text-ink sm:text-[2.6rem]">
-            Berawal dari ajakan sederhana ke teman-teman terdekat.
-          </h2>
-          <div className="mt-6 space-y-5 text-[1.05rem] leading-relaxed text-ink-soft">
-            <p>
-              SaratRasaaa dimulai oleh sekumpulan pemuda-pemudi Banjarnegara yang percaya kepedulian kecil bisa
-              berdampak besar kalau dilakukan bersama. Awalnya hanya bermodal niat baik untuk turun langsung membantu
-              panti asuhan dan mengajar di sekolah-sekolah setempat.
-            </p>
-            <p>
-              Sekarang kami menyelenggarakan kunjungan sosial, program edukasi, dan aksi kepedulian lingkungan, supaya
-              setiap orang bisa menemukan cara berbaginya sendiri.
-            </p>
-          </div>
+        <div className="mt-12 grid gap-12 lg:mt-16 lg:grid-cols-12 lg:gap-12">
+          <figure className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper-2 lg:col-span-5">
+            <Image
+              src="/hero3.jpg"
+              alt="Relawan SaratRasaaa berfoto bersama siswa-siswi berseragam pramuka di aula sekolah"
+              fill
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="object-cover"
+            />
+          </figure>
 
-          <ol className="mt-10 divide-y divide-line border-y border-line">
-            {NILAI.map((n, i) => (
-              <li key={n.title} className="grid grid-cols-[2.5rem_1fr] gap-x-4 py-5">
-                <span className="font-display text-2xl italic text-primary">{i + 1}</span>
-                <div>
-                  <h3 className="font-sans text-base font-semibold text-ink">{n.title}</h3>
-                  <p className="mt-1 text-[0.95rem] leading-relaxed text-ink-soft">{n.body}</p>
+          <div className="lg:col-span-6 lg:col-start-7">
+            <div className="space-y-6 text-[1.125rem] leading-[1.7] text-ink-soft">
+              <p>
+                <span className="text-ink">SaratRasaaa dimulai oleh sekumpulan pemuda-pemudi Banjarnegara</span> yang
+                percaya kepedulian kecil bisa berdampak besar kalau dilakukan bersama. Awalnya hanya bermodal niat baik
+                untuk turun langsung membantu panti asuhan dan mengajar di sekolah-sekolah setempat.
+              </p>
+              <p>
+                Sekarang kami menyelenggarakan kunjungan sosial, program edukasi, dan aksi kepedulian lingkungan, supaya
+                setiap orang bisa menemukan cara berbaginya sendiri.
+              </p>
+            </div>
+
+            <h3 className="mt-14 text-[0.9375rem] font-medium text-ink-soft">Yang kami pegang</h3>
+            <dl className="mt-4 border-t border-ink">
+              {NILAI.map((n) => (
+                <div key={n.title} className="grid gap-x-8 gap-y-2 border-b border-line py-6 sm:grid-cols-[13rem_1fr]">
+                  <dt className="font-display text-[1.25rem] font-medium leading-snug tracking-[-0.02em] text-ink">{n.title}</dt>
+                  <dd className="text-[1rem] leading-relaxed text-ink-soft">{n.body}</dd>
                 </div>
-              </li>
-            ))}
-          </ol>
+              ))}
+            </dl>
+          </div>
         </div>
       </div>
     </section>

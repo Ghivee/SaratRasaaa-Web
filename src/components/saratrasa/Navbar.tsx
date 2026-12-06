@@ -73,7 +73,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
           : "border-b border-transparent bg-paper",
       )}
     >
-      <nav aria-label="Utama" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <nav aria-label="Utama" className="wrap flex h-[4.5rem] items-center justify-between gap-4">
         <a
           href="/"
           onClick={(e) => go(e, "beranda")}
@@ -81,7 +81,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
           aria-label="SaratRasaaa, ke beranda"
         >
           <img src="/saratrasa.png" alt="" width={32} height={32} className="size-8 rounded-full" />
-          <span className="font-display text-[1.35rem] font-semibold leading-none tracking-tight text-ink">
+          <span className="font-display text-[1.375rem] font-semibold leading-none tracking-[-0.03em] text-ink">
             SaratRasaaa
           </span>
         </a>
@@ -96,14 +96,11 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
                   onClick={(e) => go(e, l.view)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex h-10 items-center rounded-md px-3.5 text-sm transition-colors",
-                    active ? "font-semibold text-ink" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
+                    "relative inline-flex h-10 items-center rounded-full px-4 text-[0.9375rem] transition-colors",
+                    active ? "bg-paper-2 font-medium text-ink" : "text-ink-soft hover:text-ink",
                   )}
                 >
                   {l.label}
-                  {active && (
-                    <span aria-hidden className="absolute inset-x-3.5 -bottom-[13px] h-[2px] bg-ink" />
-                  )}
                 </a>
               </li>
             );
@@ -116,7 +113,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
             onClick={(e) => go(e, "daftar")}
             aria-disabled={!canRegister}
             className={cn(
-              "hidden h-10 items-center rounded-md px-4 text-sm font-semibold transition-colors sm:inline-flex",
+              "hidden h-11 items-center rounded-full px-5 text-[0.9375rem] font-semibold transition-colors sm:inline-flex",
               canRegister
                 ? "bg-primary text-primary-foreground hover:bg-[#B81850] active:bg-[#9F1546]"
                 : "border border-line text-ink-soft",
@@ -127,7 +124,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex size-11 items-center justify-center rounded-md text-ink hover:bg-paper-2 md:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-paper-2 md:hidden"
             aria-expanded={open}
             aria-controls="menu-mobile"
             aria-label={open ? "Tutup menu" : "Buka menu"}
@@ -139,7 +136,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
       </nav>
 
       {open && (
-        <div id="menu-mobile" className="fixed inset-x-0 top-16 bottom-0 z-40 bg-paper md:hidden">
+        <div id="menu-mobile" className="fixed inset-x-0 top-[4.5rem] bottom-0 z-40 bg-paper md:hidden">
           <ul className="flex flex-col px-5 pt-4">
             {LINKS.map((l) => {
               const active = view === l.view;
@@ -150,7 +147,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
                     onClick={(e) => go(e, l.view)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-14 items-center justify-between font-display text-2xl",
+                      "flex min-h-16 items-center justify-between font-display text-[2rem] font-medium tracking-[-0.035em]",
                       active ? "text-ink" : "text-ink-soft",
                     )}
                   >
@@ -166,7 +163,7 @@ export function Navbar({ view, onViewChange, activeEvent }: NavbarProps) {
               href="/daftar"
               onClick={(e) => go(e, "daftar")}
               className={cn(
-                "flex h-12 w-full items-center justify-center rounded-md text-base font-semibold",
+                "flex h-13 w-full items-center justify-center rounded-full text-base font-semibold",
                 canRegister ? "bg-primary text-primary-foreground" : "border border-line text-ink-soft",
               )}
             >

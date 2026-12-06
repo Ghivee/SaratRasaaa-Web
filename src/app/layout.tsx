@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 // Sonner Toaster, mounts the render target for `import { toast } from "sonner"`
@@ -11,21 +11,17 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 // Mounted at the bottom of <body> so it never blocks first paint.
 import { ServiceWorkerRegister } from "@/components/saratrasa/ServiceWorkerRegister";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  display: "swap",
-  axes: ["SOFT", "opsz"],
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+// Funnel Display (judul) + Funnel Sans (teks): satu keluarga yang dirancang
+// berpasangan, geometris tapi tidak dingin. Dipilih supaya judul besar terasa
+// modern dan rapi tanpa gaya serif-miring yang sudah klise.
+const display = Funnel_Display({
+  variable: "--font-display-face",
   subsets: ["latin"],
   display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
+const sans = Funnel_Sans({
+  variable: "--font-sans-face",
   subsets: ["latin"],
   display: "swap",
 });
@@ -83,7 +79,7 @@ export default function RootLayout({
   return (
     <html lang="id" suppressHydrationWarning>
       <body
-        className={`${fraunces.variable} ${jakarta.variable} ${jetbrains.variable} antialiased bg-background text-foreground`}
+        className={`${display.variable} ${sans.variable} antialiased bg-background text-foreground`}
       >
         {children}
         <Toaster />

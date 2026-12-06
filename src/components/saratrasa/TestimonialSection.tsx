@@ -13,27 +13,34 @@ export function TestimonialSection({ testimonis = [] }: { testimonis?: Testimoni
 
   return (
     <section aria-labelledby="testimoni-judul" className="bg-wine text-[#F9EEF2]">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-        <h2 id="testimoni-judul" className="text-sm font-medium text-[#E9C9D4]">
+      <div className="wrap py-20 lg:py-32">
+        <h2 id="testimoni-judul" className="text-[0.9375rem] font-medium text-[#E2BFCC]">
           Kata mereka yang sudah ikut
         </h2>
-        <figure className="mt-6 max-w-4xl">
-          <blockquote className="text-balance font-display text-2xl font-normal leading-snug text-white sm:text-[2.2rem]">
-            &ldquo;{utama.pesan}&rdquo;
-          </blockquote>
-          <figcaption className="mt-5 text-sm text-[#E9C9D4]">
-            <span className="font-semibold text-white">{utama.nama}</span>
-            {utama.peran ? `, ${utama.peran}` : ""}
-          </figcaption>
+        <figure className="mt-8 grid gap-8 lg:grid-cols-12">
+          <span aria-hidden className="hidden font-display text-[9rem] leading-[0.7] text-[#F48FB1] lg:col-span-1 lg:block">
+            &ldquo;
+          </span>
+          <div className="lg:col-span-10">
+            <blockquote className="text-balance font-display text-[clamp(1.75rem,1.1rem+2.6vw,3.5rem)] font-normal leading-[1.12] tracking-[-0.03em] text-white">
+              <span className="lg:hidden">&ldquo;</span>
+              {utama.pesan}
+              <span>&rdquo;</span>
+            </blockquote>
+            <figcaption className="mt-8 flex flex-wrap items-baseline gap-x-2 text-[0.95rem] text-[#E2BFCC]">
+              <span className="font-semibold text-white">{utama.nama}</span>
+              {utama.peran && <span>{utama.peran}</span>}
+            </figcaption>
+          </div>
         </figure>
 
         {lain.length > 0 && (
-          <ul className="mt-14 grid gap-x-10 gap-y-8 border-t border-[#5A2236] pt-10 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-16 grid gap-x-12 gap-y-10 border-t border-[#5A2236] pt-12 sm:grid-cols-2 lg:grid-cols-3">
             {lain.slice(0, 6).map((t) => (
               <li key={t.id}>
                 <figure>
-                  <blockquote className="text-[0.95rem] leading-relaxed text-[#F3DDE5]">&ldquo;{t.pesan}&rdquo;</blockquote>
-                  <figcaption className="mt-3 text-sm text-[#E9C9D4]">
+                  <blockquote className="text-[1.0625rem] leading-relaxed text-[#F3DDE5]">&ldquo;{t.pesan}&rdquo;</blockquote>
+                  <figcaption className="mt-4 text-[0.9rem] text-[#E2BFCC]">
                     <span className="font-semibold text-white">{t.nama}</span>
                     {t.peran ? `, ${t.peran}` : ""}
                   </figcaption>

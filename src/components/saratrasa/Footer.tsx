@@ -19,49 +19,53 @@ export function Footer({ onNavigate }: FooterProps) {
     e.preventDefault();
     onNavigate(v);
   };
+  const link = "inline-flex min-h-10 items-center text-[1rem] text-[#EADBDF] transition-colors hover:text-white";
   return (
     <footer className="bg-ink text-[#EADBDF]">
-      <div className="mx-auto max-w-6xl px-5 pb-8 pt-14 sm:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div>
-            <p className="font-display text-3xl leading-tight text-white sm:text-4xl">
-              Kebaikan, satu aksi <em className="italic text-[#F48FB1]">pada satu waktu.</em>
-            </p>
+      <div className="wrap pb-10 pt-20 lg:pt-28">
+        <div className="grid gap-14 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-6">
+            <p className="t-h2 max-w-[13ch] text-balance text-white">Kebaikan, satu aksi pada satu waktu.</p>
+            <a
+              href="https://instagram.com/saratrasaaa"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-10 inline-flex h-12 items-center rounded-full bg-white px-6 text-[0.975rem] font-semibold text-ink transition-colors hover:bg-[#FBE7EE]"
+            >
+              Ikuti kabar kegiatan di Instagram
+            </a>
           </div>
-          <nav aria-label="Navigasi bawah">
-            <h2 className="font-sans text-sm font-semibold text-white">Halaman</h2>
-            <ul className="mt-3 space-y-1">
+          <nav aria-label="Navigasi bawah" className="lg:col-span-2 lg:col-start-8">
+            <h2 className="font-sans text-[0.875rem] font-medium tracking-normal text-[#B9A3AA]">Halaman</h2>
+            <ul className="mt-4 space-y-0.5">
               {NAV.map((n) => (
                 <li key={n.view}>
-                  <a
-                    href={n.view === "beranda" ? "/" : `/${n.view}`}
-                    onClick={(e) => go(e, n.view)}
-                    className="inline-flex min-h-10 items-center text-[0.95rem] hover:text-white hover:underline underline-offset-4"
-                  >
+                  <a href={n.view === "beranda" ? "/" : `/${n.view}`} onClick={(e) => go(e, n.view)} className={link}>
                     {n.label}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
-          <div>
-            <h2 className="font-sans text-sm font-semibold text-white">Hubungi kami</h2>
-            <ul className="mt-3 space-y-1">
+          <div className="lg:col-span-3">
+            <h2 className="font-sans text-[0.875rem] font-medium tracking-normal text-[#B9A3AA]">Hubungi kami</h2>
+            <ul className="mt-4 space-y-0.5">
               <li>
-                <a href="https://instagram.com/saratrasaaa" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-[0.95rem] hover:text-white hover:underline underline-offset-4">
-                  Instagram @saratrasaaa
+                <a href="https://instagram.com/saratrasaaa" target="_blank" rel="noopener noreferrer" className={link}>
+                  @saratrasaaa
                 </a>
               </li>
               <li>
-                <a href="mailto:saratrasaa@gmail.com" className="inline-flex min-h-10 items-center break-all text-[0.95rem] hover:text-white hover:underline underline-offset-4">
+                <a href="mailto:saratrasaa@gmail.com" className={link + " break-all"}>
                   saratrasaa@gmail.com
                 </a>
               </li>
+              <li className="pt-2 text-[0.95rem] text-[#B9A3AA]">Banjarnegara, Jawa Tengah</li>
             </ul>
           </div>
         </div>
-        <div className="mt-12 flex flex-wrap justify-between gap-2 border-t border-[#3A2A30] pt-6 text-sm text-[#BFA9B0]">
-          <p>&copy; {new Date().getFullYear()} SaratRasaaa, Banjarnegara</p>
+        <div className="mt-20 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-[#3A2A30] pt-6 text-[0.875rem] text-[#B9A3AA]">
+          <p>&copy; {new Date().getFullYear()} SaratRasaaa</p>
           <p>Pembayaran diproses lewat QRIS</p>
         </div>
       </div>

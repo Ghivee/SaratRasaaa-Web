@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from "react";
+import Image from "next/image";
 import { MapPin } from "lucide-react";
 import {
   Dialog,
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import type { HistoryEvent } from "./types";
 import { bagianTanggal, fmtTanggal } from "./format";
-import { cn } from "@/lib/utils";
 
 interface HistorySectionProps {
   events: HistoryEvent[];
@@ -24,126 +24,111 @@ function coverOf(e: HistoryEvent): string | null {
   return e.fotoCover || e.fotoDok?.[0] || null;
 }
 
-function Cover({ e, className }: { e: HistoryEvent; className?: string }) {
+function Cover({ e, sizes }: { e: HistoryEvent; sizes: string }) {
   const src = coverOf(e);
   const t = bagianTanggal(e.tanggal);
   if (!src) {
     return (
-      <div className={cn("flex flex-col justify-end bg-paper-2 p-5", className)} aria-hidden>
-        <span className="font-display text-5xl leading-none text-ink">{t.hari}</span>
-        <span className="mt-1 text-sm uppercase text-ink-soft">{t.bulan} {t.tahun}</span>
+      <div className="absolute inset-0 flex flex-col justify-end bg-paper-2 p-6" aria-hidden>
+        <span className="font-display text-[4rem] font-light leading-none tracking-[-0.05em] text-ink">{t.hari}</span>
+        <span className="mt-2 text-sm text-ink-soft">{t.bulan} {t.tahun}</span>
       </div>
     );
   }
   return (
-    <img
+    <Image
       src={src}
       alt={`Dokumentasi ${e.judul}`}
-      loading="lazy"
-      width={1200}
-      height={800}
-      className={cn("bg-paper-2 object-cover", className)}
+      fill
+      sizes={sizes}
+      className="object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.04]"
     />
   );
 }
 
 /**
- * Riwayat aksi: event terakhir ditampilkan besar (foto + rekap), event lama
- * sebagai daftar ringkas. Klik membuka rekap lengkap + dokumentasi.
+ * Riwayat aksi sebagai deretan foto potret: kegiatan adalah isi utamanya,
+ * jadi fotonya dibuat besar. Di HP menjadi deret geser horizontal supaya
+ * halaman tidak memanjang; di layar lebar menjadi kisi.
+ * Klik membuka rekap lengkap + dokumentasi.
  */
 export function HistorySection({ events, loading }: HistorySectionProps) {
   const [openId, setOpenId] = React.useState<string | null>(null);
   const active = events.find((e) => e.id === openId) ?? null;
-  const [first, ...rest] = events;
+  const tahunPertama = events.length ? bagianTanggal(events[events.length - 1].tanggal).tahun : "";
 
   return (
-    <section id="history" aria-labelledby="history-judul" className="border-t border-line">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-        <h2 id="history-judul" className="font-display text-3xl text-ink sm:text-4xl">
-          Yang sudah kami kerjakan
-        </h2>
+    <section id="history" aria-labelledby="history-judul">
+      <div className="wrap py-20 lg:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <h2 id="history-judul" className="t-h2 max-w-[14ch] text-balance text-ink">
+            Yang sudah kami kerjakan
+          </h2>
+          {!loading && events.length > 0 && (
+            <p className="text-[0.95rem] text-ink-soft">
+              {events.length} kegiatan{tahunPertama ? ` sejak ${tahunPertama}` : ""}
+            </p>
+          )}
+        </div>
 
         {loading && (
-          <div className="mt-8 grid gap-6 lg:grid-cols-2" aria-busy="true" aria-label="Memuat riwayat">
-            <div className="aspect-[3/2] rounded-xl bg-paper-2" />
-            <div className="space-y-3 pt-2">
-              <div className="h-7 w-2/3 rounded bg-paper-2" />
-              <div className="h-4 w-1/2 rounded bg-paper-2" />
-              <div className="h-4 w-full rounded bg-paper-2" />
-            </div>
+          <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Memuat riwayat">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="aspect-[4/5] rounded-2xl bg-paper-2" />
+            ))}
           </div>
         )}
 
         {!loading && events.length === 0 && (
-          <p className="mt-6 max-w-xl text-ink-soft">
+          <p className="mt-6 max-w-xl text-lg text-ink-soft">
             Rekap kegiatan muncul di sini setelah event pertama selesai dan dokumentasinya diunggah panitia.
           </p>
         )}
-
-        {!loading && first && (
-          <>
-            <article className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
-              <button
-                type="button"
-                onClick={() => setOpenId(first.id)}
-                className="group overflow-hidden rounded-xl text-left"
-                aria-label={`Buka rekap ${first.judul}`}
-              >
-                <Cover e={first} className="aspect-[3/2] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
-              </button>
-              <div className="flex flex-col justify-center">
-                <p className="text-sm text-ink-soft">{fmtTanggal(first.tanggal)}</p>
-                <h3 className="mt-2 font-display text-2xl text-ink sm:text-3xl">{first.judul}</h3>
-                <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
-                  <MapPin className="size-3.5" aria-hidden /> {first.lokasi}
-                </p>
-                {first.recap && (
-                  <p className="mt-5 line-clamp-5 whitespace-pre-line text-[1.02rem] leading-relaxed text-ink">{first.recap}</p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setOpenId(first.id)}
-                  className="mt-6 inline-flex h-11 w-fit items-center rounded-md border border-ink px-4 text-sm font-semibold text-ink hover:bg-ink hover:text-paper"
-                >
-                  Baca rekap lengkap
-                </button>
-              </div>
-            </article>
-
-            {rest.length > 0 && (
-              <ul className="mt-12 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-                {rest.map((e) => (
-                  <li key={e.id}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(e.id)}
-                      className="group block w-full text-left"
-                    >
-                      <div className="overflow-hidden rounded-xl">
-                        <Cover e={e} className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
-                      </div>
-                      <p className="mt-3 text-sm text-ink-soft">{fmtTanggal(e.tanggal, { day: "numeric", month: "long", year: "numeric" })}</p>
-                      <h3 className="mt-1 font-display text-xl text-ink group-hover:underline group-hover:underline-offset-4">{e.judul}</h3>
-                      {e.recap && <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{e.recap}</p>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
       </div>
+
+      {!loading && events.length > 0 && (
+        <ul
+          className="no-scrollbar -mt-10 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 sm:scroll-px-8 pb-20 sm:px-8 lg:-mt-14 lg:pb-28 lg:mx-auto lg:grid lg:max-w-[82rem] lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:px-12"
+          aria-label="Daftar kegiatan yang sudah selesai"
+        >
+          {events.map((e) => (
+            <li key={e.id} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto">
+              <button type="button" onClick={() => setOpenId(e.id)} className="group block w-full rounded-2xl text-left">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper-2">
+                  <Cover e={e} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 44vw, 78vw" />
+                </div>
+                <h3 className="t-h3 mt-5 text-ink">{e.judul}</h3>
+                <p className="mt-1.5 text-[0.95rem] text-ink-soft">
+                  {fmtTanggal(e.tanggal, { day: "numeric", month: "long", year: "numeric" })}
+                </p>
+                <p className="mt-0.5 flex items-start gap-1.5 text-[0.95rem] text-ink-soft">
+                  <MapPin className="mt-1 size-3.5 shrink-0" aria-hidden />
+                  <span className="line-clamp-1">{e.lokasi}</span>
+                </p>
+                <span className="mt-3 inline-block text-[0.95rem] font-semibold text-ink underline decoration-[#C9B4BB] underline-offset-[6px] group-hover:decoration-ink">
+                  Baca rekap
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <Dialog open={!!active} onOpenChange={(o) => !o && setOpenId(null)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           {active && (
             <>
               <DialogHeader>
-                <DialogTitle className="font-display text-2xl">{active.judul}</DialogTitle>
+                <DialogTitle className="t-h3">{active.judul}</DialogTitle>
                 <DialogDescription>
                   {fmtTanggal(active.tanggal)} · {active.lokasi}
                 </DialogDescription>
               </DialogHeader>
+              {coverOf(active) && (
+                <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-paper-2">
+                  <Image src={coverOf(active)!} alt={`Dokumentasi ${active.judul}`} fill sizes="(min-width: 640px) 640px, 100vw" className="object-cover" />
+                </div>
+              )}
               {active.recap ? (
                 <p className="whitespace-pre-line leading-relaxed text-ink">{active.recap}</p>
               ) : (

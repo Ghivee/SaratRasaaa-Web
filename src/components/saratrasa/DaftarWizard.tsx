@@ -1380,7 +1380,7 @@ export function DaftarWizard({ activeEvent, loading: isLoading, onBack }: Daftar
                         <label
                           htmlFor="bukti-upload-step3"
                           className={cn(
-                            "inline-flex cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring border border-primary bg-primary text-primary-foreground shadow hover:bg-primary/90 h-10 px-6 gap-2 w-full sm:w-auto",
+                            "inline-flex cursor-pointer items-center justify-center rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring border border-primary bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-6 gap-2 w-full sm:w-auto",
                             uploading && "pointer-events-none opacity-60"
                           )}
                         >

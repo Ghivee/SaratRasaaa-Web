@@ -37,27 +37,29 @@ const FAQS = [
 
 export function FAQ() {
   return (
-    <section id="faq" aria-labelledby="faq-judul" className="border-t border-line">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:py-24">
-        <div>
-          <h2 id="faq-judul" className="font-display text-3xl text-ink sm:text-4xl lg:sticky lg:top-24">
+    <section id="faq" aria-labelledby="faq-judul" className="bg-paper-2/70">
+      <div className="wrap grid gap-10 py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-28">
+          <h2 id="faq-judul" className="t-h2 max-w-[11ch] text-balance text-ink">
             Sebelum kamu mendaftar
           </h2>
-          <p className="mt-3 text-ink-soft lg:sticky lg:top-40">
+          <p className="mt-5 text-[1.0625rem] text-ink-soft">
             Pertanyaan lain? Kirim DM ke{" "}
             <a href="https://instagram.com/saratrasaaa" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">
               @saratrasaaa
             </a>
             .
           </p>
+          </div>
         </div>
-        <Accordion type="single" collapsible className="border-t border-line">
+        <Accordion type="single" collapsible className="border-t border-ink lg:col-span-6 lg:col-start-7">
           {FAQS.map((f, i) => (
-            <AccordionItem key={i} value={`q${i}`} className="border-b border-line">
-              <AccordionTrigger className="min-h-14 py-5 text-left font-sans text-base font-semibold text-ink hover:no-underline [&>svg]:text-ink-soft">
+            <AccordionItem key={i} value={`q${i}`} className="border-b border-[#DCCBBF]">
+              <AccordionTrigger className="min-h-16 py-6 text-left font-display text-[1.1875rem] font-medium leading-snug tracking-[-0.015em] text-ink hover:no-underline [&>svg]:size-5 [&>svg]:text-ink">
                 {f.q}
               </AccordionTrigger>
-              <AccordionContent className="pb-6 pr-8 text-[0.95rem] leading-relaxed text-ink-soft">
+              <AccordionContent className="max-w-[40rem] pb-7 pr-8 text-[1.0625rem] leading-relaxed text-ink-soft">
                 {f.a}
               </AccordionContent>
             </AccordionItem>
